@@ -646,12 +646,28 @@ const S = {
   regulars: {}, upg: {}, lastWeight: null,
   season: 'lato', seasonLeft: 2, weather: 'słońce',
   weekStartCash: 2500, sel: null,
-  time: OPEN, energy: 100, coffees: 0, buffUntil: 0, redeemsToday: [], boss: null, alerts: [], weatherCd: 0
+  time: OPEN, energy: 100, coffees: 0, buffUntil: 0, redeemsToday: [], boss: null, alerts: [], weatherCd: 0, rumor: null
 };
 const buffed = () => S.time < S.buffUntil;
 const tired = () => S.energy < 35;
 const shaky = () => S.coffees > 3;
-const capacity = () => 10 + (S.upg.mag1 ? 8 : 0) + (S.upg.mag2 ? 12 : 0);
+const capacity = () => 16 + (S.upg.mag1 ? 8 : 0) + (S.upg.mag2 ? 12 : 0);
+const RUMORS = [
+  { text: '„Podobno w stawie biorą karpie!”', type: 'wedka', mult: 2.2 },
+  { text: '„W gminie remontują świetlicę — każdy szuka sprzętu.”', type: 'wiertarka', mult: 2.1 },
+  { text: '„Zepsuł się transformator, na osiedlu zimno w nocy.”', type: 'grzejnik', mult: 2.2 },
+  { text: '„W mieście zakładają nowy zespół weselny.”', type: 'gitara', mult: 2.2 },
+  { text: '„Sąsiad robi wesele córki, wszyscy chcą wyglądać bogato.”', type: 'lancuszek', mult: 1.9 },
+  { text: '„Młodzi z osiedla robią turniej w grę!”', type: 'konsola', mult: 2.2 },
+  { text: '„W remizie dyskoteka w sobotę — brakuje sprzętu.”', type: 'glosnik', mult: 2.2 },
+  { text: '„Pani z poczty mówi, że kawa w sklepie podrożała.”', type: 'ekspres', mult: 2.0 },
+  { text: '„Wójt obiecał ścieżkę rowerową, ludzie kupują hulajnogi.”', type: 'hulajnoga', mult: 2.1 },
+  { text: '„Górki zasypało śniegiem — dzieciaki marudzą rodzicom.”', type: 'sanki', mult: 2.3 },
+  { text: '„Ostatnio kradną na działkach, ludzie boją się o ozdoby.”', type: 'krasnal', mult: 0.4 },
+  { text: '„Skwar ma trzymać cały tydzień — w sklepach pusto.”', type: 'wentylator', mult: 2.2 }
+];
+const rumorMult = type => (S.rumor && S.rumor.type === type ? S.rumor.mult : 1);
+function rollRumor() { S.rumor = S.day >= 2 ? pick(RUMORS) : null; }
 const sizeOf = it => ITEMS[it.type].size || 1;
 const usedSpace = () => S.inventory.filter(i => !i.slot).reduce((a, i) => a + sizeOf(i.item), 0) + S.pawns.filter(p => p.status === 'aktywny').reduce((a, p) => a + sizeOf(p.item), 0);
 const fits = it => usedSpace() + sizeOf(it) <= capacity();
@@ -985,10 +1001,10 @@ function introText(c) {
 
 function startDay() {
   S.todayRegs = []; S.cur = null; S.shutT = 1;
-  S.time = OPEN; S.energy = 100; S.coffees = 0; S.buffUntil = 0; S.weatherCd = 0; genAlerts();
+  S.time = OPEN; S.energy = 100; S.coffees = 0; S.buffUntil = 0; S.weatherCd = 0; genAlerts(); rollRumor();
   S.redeemsToday = S.pawns.filter(p => p.status === 'aktywny' && p.redeemDay === S.day)
     .map(p => ({ pawn: p, at: ri(OPEN + 20, CLOSE - 40) })).sort((a, b) => a.at - b.at);
-  say('', `${dayLabel(S.day)}, godz. 9:00. Pogoda: ${S.weather} ${WEATHER_ICON[S.weather] || ''}. Sezon: ${SEASONS[S.season].name}. Otwierasz lombard.`, false);
+  say('', `${dayLabel(S.day)}, godz. 9:00. Pogoda: ${S.weather} ${WEATHER_ICON[S.weather] || ''}. Sezon: ${SEASONS[S.season].name}.${S.rumor ? ' 🗣 Plotka: ' + S.rumor.text : ''} Otwierasz lombard.`, false);
   updateHUD();
   setTimeout(S.day % 7 === 0 ? bossVisit : nextCustomer, 900);
 }
@@ -1015,7 +1031,7 @@ function openWindow() {
       const pw = c.pawn;
       say(c.name, fmt(pick(REDEEM_LINES), { item: itemLabel(pw.item), p: zl(pw.repay) }));
       $('info').textContent = `WYKUP · ${itemLabel(pw.item)} · pożyczono ${zl(pw.loan)} · do oddania ${zl(pw.repay)}`;
-      clearActions(); addBtn($('actions'), `📦 Wydaj przedmiot (+${zl(pw.repay)})`, doRedeem, 'main');
+      clearActions(); addBtn($('actions'), `📦 Znajdź i wydaj przedmiot (+${zl(pw.repay)})`, () => openShelves(), 'main');
     } else if (c.kind === 'boss') bossTalk();
     else if (c.kind === 'buy') { let wl = null; if (S.weatherCd > 0) S.weatherCd--; else if (Math.random() < 0.15) { wl = weatherLine(); if (wl) S.weatherCd = 3; } say(c.name, (wl ? wl + ' ' : '') + `Dzień dobry. Szukam: ${ITEMS[c.want].name.toLowerCase()}. Macie coś takiego? Albo coś podobnego?`); buyActions(); }
     else { say(c.name, introText(c)); dealActions(); }
@@ -1111,7 +1127,7 @@ function silentAlarm() {
   setTimeout(() => {
     if (c.stolen) {
       c.stolen.done = true;
-      const reward = S.upg.kamery ? 400 : 250; S.cash += reward;
+      const reward = S.upg.kamery ? 250 : 150; S.cash += reward;
       say('Policja', `Policja! Proszę się nie ruszać! Ten przedmiot pochodzi z kradzieży (${c.stolen.place}). Dziękujemy za czujność, nagroda: ${zl(reward)}.`, false);
       toast(`🚔 Złodziej zatrzymany! +${zl(reward)}`);
     } else {
@@ -1175,7 +1191,7 @@ function proposeItem(inv) {
     say(c.name, `Nie, nie, mnie chodzi o: ${ITEMS[c.want].name.toLowerCase()}.`); return buyActions();
   }
   c.sel = inv; c.lastOffer = 0;
-  const dm = SEASONS[S.season].demand[inv.item.type] || 1;
+  const dm = (SEASONS[S.season].demand[inv.item.type] || 1) * rumorMult(inv.item.type);
   c.maxPay = Math.max(3, Math.round(val(inv.item) * rnd(1.05, 1.5) * rel * dm));
   c.bid = Math.max(2, Math.round(c.maxPay * rnd(0.6, 0.8)));
   say(c.name, `${rel === 1 ? 'O, to jest to!' : 'Hmm, to nie dokładnie to, ale może być.'} Na metce ${zl(inv.price)}... A da pan za ${zl(c.bid)}?`);
@@ -1453,6 +1469,7 @@ function renderComputer() {
       B.appendChild(card);
     }
   } else if (compTab === 'policja') {
+    if (S.rumor) B.appendChild(el('p', `<b>🗣 Plotka na mieście:</b> ${S.rumor.text} (wpływa na popyt: <b>${ITEMS[S.rumor.type].name}</b>)`));
     B.appendChild(el('h3', 'KOMUNIKATY POLICJI: poszukiwane przedmioty'));
     B.appendChild(el('p', 'Jeśli ktoś przyniesie coś pasującego do opisu, możesz po cichu wezwać policję (🚨 Cichy alarm). Fałszywe wezwanie kosztuje 100 zł. Kupiony kradziony towar policja może skonfiskować.'));
     const t = el('table', '<tr><th>Zgłoszono</th><th>Skradziono</th><th>Skąd</th><th>Rysopis sprawcy</th><th>Status</th></tr>');
@@ -1495,10 +1512,32 @@ function renderShelves() {
   if (!un.length) m.appendChild(el('p', 'Pusto.'));
   for (const inv of un) { const d = el('div'); d.className = 'slot' + (S.sel === inv ? ' sel' : ''); d.appendChild(thumb(inv.item)); d.appendChild(el('div', inv.item.name)); d.onclick = () => { S.sel = inv; renderShelves(); }; m.appendChild(d); }
   B.appendChild(m);
+  const pBox = el('div');
+  const activePawns = S.pawns.filter(p => p.status === 'aktywny');
+  const redeeming = S.cur && S.cur.kind === 'redeem' && S.cur.state === 'talk' ? S.cur.pawn : null;
+  pBox.appendChild(el('h3', `Rzeczy zastawione (przechowalnia: ${activePawns.length})${redeeming ? ' — kliknij przedmiot, który odbiera ' + redeeming.client : ''}`));
+  if (!activePawns.length) pBox.appendChild(el('p', 'Brak aktywnych zastawów.'));
+  for (const pw of activePawns) {
+    const d = el('div'); d.className = 'slot';
+    if (redeeming) d.style.borderColor = '#5dff7a';
+    d.appendChild(thumb(pw.item));
+    d.appendChild(el('div', `${pw.client.split(' ').pop()}<br>${DAYS[pw.due % 7].slice(0, 3)}`));
+    d.title = `${itemLabel(pw.item)} — ${pw.client}, do oddania ${zl(pw.repay)}`;
+    d.onclick = () => {
+      if (redeeming) {
+        if (pw.id === redeeming.id) { $('shelves').classList.add('hidden'); doRedeem(); }
+        else { toast(`To nie ten! ${redeeming.client} odbiera: ${itemLabel(redeeming.item)}.`); blip(1, 220); }
+      } else {
+        toast(`${itemLabel(pw.item)} · zastawił(a): ${pw.client} · do oddania: ${zl(pw.repay)} (do ${DAYS[pw.due % 7]})`);
+      }
+    };
+    pBox.appendChild(d);
+  }
+  B.appendChild(pBox);
   const D = $('shelfDetail'); D.innerHTML = '';
   if (S.sel) {
-    const inv = S.sel, dm = SEASONS[S.season].demand[inv.item.type];
-    D.appendChild(el('span', `<b>${itemLabel(inv.item)}</b> · koszt: ${zl(inv.cost)}${dm ? ` · popyt w sezonie: ${dm > 1 ? 'WYSOKI' : 'niski'}` : ''} · cena: `));
+    const inv = S.sel, dm = (SEASONS[S.season].demand[inv.item.type] || 1) * rumorMult(inv.item.type);
+    D.appendChild(el('span', `<b>${itemLabel(inv.item)}</b> · koszt: ${zl(inv.cost)}${dm !== 1 ? ` · popyt: ${dm > 1 ? 'WYSOKI' : 'niski'}` : ''}${S.rumor && S.rumor.type === inv.item.type ? ` (plotka!)` : ''} · cena: `));
     const inp = el('input'); inp.type = 'number'; inp.value = inv.price; inp.oninput = () => { inv.price = Math.max(1, Math.round(+inp.value || 1)); };
     D.appendChild(inp);
     addBtn(D, '🔍 Obejrzyj', () => openInspect(inv.item, renderShelves, true));
@@ -1566,7 +1605,7 @@ function endDay() {
   for (const inv of S.inventory.slice()) {
     if (!inv.slot) continue;
     const V = val(inv.item), Pp = Math.max(1, inv.price);
-    let p = 0.5 * Math.pow(V * 1.25 / Pp, 2) * salesMult * (SEASONS[S.season].demand[inv.item.type] || 1);
+    let p = 0.5 * Math.pow(V * 1.25 / Pp, 2) * salesMult * (SEASONS[S.season].demand[inv.item.type] || 1) * rumorMult(inv.item.type);
     if (inv.slot[0] === 'w') p *= 1.5;
     if (Math.random() < Math.min(0.92, p)) {
       S.cash += Pp; S.inventory.splice(S.inventory.indexOf(inv), 1);
