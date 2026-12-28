@@ -635,8 +635,10 @@ const UPGRADES = [
   { key: 'klima', name: 'Klimatyzacja', cost: 2000, desc: 'W upały klienci nie narzekają i nie omijają lombardu.' },
   { key: 'ogrzewanie', name: 'Ogrzewanie', cost: 1500, desc: 'Zimą jest ciepło, a mróz nie odstrasza klientów.' },
   { key: 'kamery', name: 'Monitoring (kamery)', cost: 1800, desc: 'Nagrania chronią cię przy konfiskacie kradzionego towaru (bez mandatu) i podnoszą nagrodę za złapanie złodzieja.' },
-  { key: 'mag1', name: 'Rozbudowa magazynu I', cost: 4000, desc: 'Zaplecze: +8 miejsca.' },
-  { key: 'mag2', name: 'Rozbudowa magazynu II', cost: 9000, req: 'mag1', desc: 'Zaplecze: +12 miejsca.' }
+  { key: 'mag1', name: 'Rozbudowa magazynu I', cost: 4000, desc: 'Zaplecze (kupione): +8 miejsca.' },
+  { key: 'mag2', name: 'Rozbudowa magazynu II', cost: 9000, req: 'mag1', desc: 'Zaplecze (kupione): +12 miejsca.' },
+  { key: 'zast1', name: 'Regał na zastawy I', cost: 3000, desc: 'Przechowalnia zastawów: +8 miejsca.' },
+  { key: 'zast2', name: 'Regał na zastawy II', cost: 6500, req: 'zast1', desc: 'Przechowalnia zastawów: +12 miejsca.' }
 ];
 const S = {
   day: 0, cash: 2500, goldPrice: 240, silverPrice: 6,
@@ -645,13 +647,14 @@ const S = {
   inventory: [], pawns: [], offers: [], blackMarket: [], scans: [],
   regulars: {}, upg: {}, lastWeight: null,
   season: 'lato', seasonLeft: 2, weather: 'słońce',
-  weekStartCash: 2500, sel: null,
-  time: OPEN, energy: 100, coffees: 0, buffUntil: 0, redeemsToday: [], boss: null, alerts: [], weatherCd: 0, rumor: null
+  weekStartCash: 2500, sel: null, lastBossWeek: -1,
+  time: OPEN, energy: 100, coffees: 0, buffUntil: 0, nextCoffeeAt: 0, redeemsToday: [], boss: null, alerts: [], weatherCd: 0, rumor: null, police: 0
 };
 const buffed = () => S.time < S.buffUntil;
 const tired = () => S.energy < 35;
 const shaky = () => S.coffees > 3;
-const capacity = () => 16 + (S.upg.mag1 ? 8 : 0) + (S.upg.mag2 ? 12 : 0);
+const capacity = () => 12 + (S.upg.mag1 ? 8 : 0) + (S.upg.mag2 ? 12 : 0);
+const pawnCap = () => 12 + (S.upg.zast1 ? 8 : 0) + (S.upg.zast2 ? 12 : 0);
 const RUMORS = [
   { text: '„Podobno w stawie biorą karpie!”', type: 'wedka', mult: 2.2 },
   { text: '„W gminie remontują świetlicę — każdy szuka sprzętu.”', type: 'wiertarka', mult: 2.1 },
@@ -669,8 +672,10 @@ const RUMORS = [
 const rumorMult = type => (S.rumor && S.rumor.type === type ? S.rumor.mult : 1);
 function rollRumor() { S.rumor = S.day >= 2 ? pick(RUMORS) : null; }
 const sizeOf = it => ITEMS[it.type].size || 1;
-const usedSpace = () => S.inventory.filter(i => !i.slot).reduce((a, i) => a + sizeOf(i.item), 0) + S.pawns.filter(p => p.status === 'aktywny').reduce((a, p) => a + sizeOf(p.item), 0);
+const usedSpace = () => S.inventory.filter(i => !i.slot).reduce((a, i) => a + sizeOf(i.item), 0);
 const fits = it => usedSpace() + sizeOf(it) <= capacity();
+const usedPawnSpace = () => S.pawns.filter(p => p.status === 'aktywny').reduce((a, p) => a + sizeOf(p.item), 0);
+const fitsPawn = it => usedPawnSpace() + sizeOf(it) <= pawnCap();
 const PLACES = ['salon RTV na Rynku', 'mieszkanie przy ul. Lipowej', 'jubiler „Złota Rybka”', 'auto pod Biedronką', 'działka na ROD „Słonecznik”', 'szkoła muzyczna', 'sklep wędkarski „Szczupak”'];
 const HINTS = { cap: 'w czapce z daszkiem', stripes: 'w dresie z paskami', stubble: 'nieogolony', glasses: 'w okularach' };
 const NERVOUS = ['Tylko szybko, bo mi się spieszy.', 'Paragonu nie mam, ale to moje, serio.', 'Pan nie pyta skąd, dobra?', 'Kolega mi dał... znaczy, sprzedał.'];
@@ -685,9 +690,12 @@ function spend(min) { S.time += min; S.energy = Math.max(0, S.energy - min * 0.1
 function makeCoffee() {
   if (S.cur && (S.cur.state === 'talk' || S.cur.state === 'opening')) { toast('Najpierw obsłuż klienta!'); return; }
   if (S.time >= CLOSE) { toast('Już po godzinach.'); return; }
-  spend(10); S.cash -= 4; S.coffees++;
-  S.energy = Math.min(100, S.energy + 40); S.buffUntil = S.time + 90;
-  toast(shaky() ? '☕ Kolejna kawa... ręce zaczynają się trząść (gorzej widzisz wady)!' : '☕ Kawa! Energia +40. Przez 1,5 h lepiej widzisz wady i lepiej się targujesz.');
+  if (S.coffees >= 2) { toast('☕ Wypiłeś już dziś 2 kawy — limit na zmianę!'); return; }
+  if (S.time < S.nextCoffeeAt) { toast(`☕ Dopiero piłeś kawę — kolejna po ${hhmm(S.nextCoffeeAt)}.`); return; }
+  spend(15); S.cash -= 10; S.coffees++;
+  S.nextCoffeeAt = S.time + 120;
+  S.energy = Math.min(100, S.energy + 35); S.buffUntil = S.time + 90;
+  toast(`☕ Kawa (${S.coffees}/2)! Energia +35%, bonus skupienia przez 1,5 h.`);
   updateHUD();
 }
 for (const k in REGULARS) S.regulars[k] = { trust: 0, visits: 0, redeemed: 0, lost: 0 };
@@ -805,10 +813,26 @@ function drawWindow() {
   drawWeatherOutside(dx, dy, 28, 78);
   R(ctx, dx + 13, dy, 2, 78, '#3a2a1c'); R(ctx, dx + 22, dy + 40, 3, 2, '#c9a227');
   ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(dx + 2, dy + 2, 3, 30);
+  // koguty policji za drzwiami wejściowymi
+  if (S.police) {
+    const fl = Math.floor(T * 7) % 2;
+    ctx.fillStyle = fl ? 'rgba(255,30,30,0.55)' : 'rgba(30,120,255,0.55)';
+    ctx.fillRect(dx, dy, 28, 78);
+    ctx.fillStyle = fl ? 'rgba(255,40,40,0.16)' : 'rgba(40,130,255,0.16)';
+    ctx.fillRect(WX, WY, WW, WH);
+  }
   // klient
   if (S.cur && S.cur.look) {
     ctx.save(); ctx.beginPath(); ctx.rect(WX, WY, WW, WH); ctx.clip();
-    drawCustomer(ctx, S.cur.look, 160, WY + WH + 2, T, performance.now() < S.talkUntil);
+    drawCustomer(ctx, S.cur.look, S.police >= 2 ? 140 : 160, WY + WH + 2, T, performance.now() < S.talkUntil);
+    // policjant wchodzący do okienka
+    if (S.police >= 2) {
+      const cop = { skin: '#efc3a0', hair: '#2a221a', hairStyle: 0, shirt: '#1a2f5c', cap: '#13244a', stubble: false, glasses: false };
+      drawCustomer(ctx, cop, 188, WY + WH + 2, T + 0.7, true);
+      // odznaka na czapce i żółty pasek kamizelki POLICJA
+      R(ctx, 187, WY + WH - 53, 3, 2, '#e6e8ec');
+      R(ctx, 173, WY + WH - 16, 30, 3, '#f2d030');
+    }
     ctx.restore();
   }
   // szyba, kraty
@@ -924,7 +948,7 @@ function addBtn(parent, label, fn, cls) { const b = document.createElement('butt
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => { el.style.display = 'none'; }, 2600); }
 
 function newCustomer() {
-  if (S.inventory.length && Math.random() < 0.3) return newBuyer();
+  if (S.inventory.length && Math.random() < 0.42) return newBuyer();
   let regKey = null;
   if (Math.random() < 0.5) { const keys = Object.keys(REGULARS).filter(k => !S.todayRegs.includes(k)); if (keys.length) regKey = pick(keys); }
   let c;
@@ -936,7 +960,12 @@ function newCustomer() {
     const female = Math.random() < 0.45;
     let pers = pick(['zwykly', 'zwykly', 'zwykly', 'litosc', 'litosc']);
     if (female && Math.random() < 0.3) pers = 'flirt';
-    c = { name: female ? pick(F_NAMES) : pick(M_NAMES), look: randomLook(female, pers), pers, reg: null, rel: 0.55, patience: ri(3, 5), desp: rnd(0.45, 0.8), type: pick(Object.keys(ITEMS)), kind: Math.random() < 0.5 ? 'pawn' : 'sell', fakeChance: pers === 'flirt' ? 0.5 : 0.3, liar: pers === 'flirt' ? 0.4 : 0.2, def: null };
+    c = { name: female ? pick(F_NAMES) : pick(M_NAMES), look: randomLook(female, pers), pers, reg: null, rel: 0.55, patience: ri(3, 5), desp: rnd(0.45, 0.8), type: pick(Object.keys(ITEMS)), kind: Math.random() < 0.35 ? 'pawn' : 'sell', fakeChance: pers === 'flirt' ? 0.5 : 0.3, liar: pers === 'flirt' ? 0.4 : 0.2, def: null };
+  }
+  // Balans: jeśli masz dużo zastawów i puste półki, częściej przychodzą ludzie sprzedać towar
+  const activePawnsCount = S.pawns.filter(p => p.status === 'aktywny').length;
+  if (c.kind === 'pawn' && activePawnsCount >= S.inventory.length + 3 && Math.random() < 0.7) {
+    c.kind = 'sell';
   }
   if (c.pers === 'litosc') c.desp *= 0.8;
   if (c.pers === 'flirt') c.patience += 2;
@@ -1001,14 +1030,17 @@ function introText(c) {
 
 function startDay() {
   S.todayRegs = []; S.cur = null; S.shutT = 1;
-  S.time = OPEN; S.energy = 100; S.coffees = 0; S.buffUntil = 0; S.weatherCd = 0; genAlerts(); rollRumor();
+  S.time = OPEN; S.energy = 100; S.coffees = 0; S.buffUntil = 0; S.nextCoffeeAt = 0; S.weatherCd = 0; genAlerts(); rollRumor();
   S.redeemsToday = S.pawns.filter(p => p.status === 'aktywny' && p.redeemDay === S.day)
     .map(p => ({ pawn: p, at: ri(OPEN + 20, CLOSE - 40) })).sort((a, b) => a.at - b.at);
   say('', `${dayLabel(S.day)}, godz. 9:00. Pogoda: ${S.weather} ${WEATHER_ICON[S.weather] || ''}. Sezon: ${SEASONS[S.season].name}.${S.rumor ? ' 🗣 Plotka: ' + S.rumor.text : ''} Otwierasz lombard.`, false);
   updateHUD();
-  setTimeout(S.day % 7 === 0 ? bossVisit : nextCustomer, 900);
+  const week = Math.floor(S.day / 7);
+  const visitBoss = S.lastBossWeek < week;
+  if (visitBoss) S.lastBossWeek = week;
+  setTimeout(visitBoss ? bossVisit : nextCustomer, 900);
 }
-function trafficGap() { return Math.max(5, Math.round(rnd(12, 28) - 3 * upgCount() + 10 * weatherPenalty())); }
+function trafficGap() { return Math.max(4, Math.round(rnd(6, 16) - 2 * upgCount() + 6 * weatherPenalty())); }
 function nextCustomer() {
   $('info').textContent = '';
   if (S.time >= CLOSE) {
@@ -1068,7 +1100,10 @@ function dealActions() {
 function makeOffer(v) {
   const c = S.cur; v = Math.round(v); if (!(v > 0)) return;
   if (v > S.cash) { toast('W kasie masz tylko ' + zl(S.cash)); return; }
-  if (!fits(c.item)) { toast('Brak miejsca na zapleczu! Wystaw coś na półkę albo rozbuduj magazyn.'); return; }
+  if (c.kind === 'pawn' ? !fitsPawn(c.item) : !fits(c.item)) {
+    toast(c.kind === 'pawn' ? 'Brak miejsca w przechowalni zastawów! Rozbuduj regał w Remoncie.' : 'Brak miejsca na zapleczu! Wystaw coś na półkę albo rozbuduj magazyn.');
+    return;
+  }
   clearActions(); spend(3);
   say('Ty', c.kind === 'pawn' ? `Mogę pożyczyć ${zl(v)}.` : `Dam ${zl(v)}.`, false);
   setTimeout(() => respond(v), 850);
@@ -1121,28 +1156,47 @@ function pointDefects() {
     dealActions();
   }, 1100);
 }
+function playSiren() {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    [760, 540, 760, 540].forEach((f, i) => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'sawtooth'; o.frequency.value = f;
+      g.gain.value = 0.035;
+      o.connect(g); g.connect(AC.destination);
+      const t = AC.currentTime + i * 0.24;
+      o.start(t); o.stop(t + 0.22);
+    });
+  } catch (e) {}
+}
 function silentAlarm() {
   const c = S.cur; clearActions(); spend(10); $('info').textContent = '';
   say('', 'Naciskasz po cichu przycisk pod ladą i grasz na zwłokę: „Chwileczkę, muszę sprawdzić w systemie...”', false);
   setTimeout(() => {
-    if (c.stolen) {
-      c.stolen.done = true;
-      const reward = S.upg.kamery ? 250 : 150; S.cash += reward;
-      say('Policja', `Policja! Proszę się nie ruszać! Ten przedmiot pochodzi z kradzieży (${c.stolen.place}). Dziękujemy za czujność, nagroda: ${zl(reward)}.`, false);
-      toast(`🚔 Złodziej zatrzymany! +${zl(reward)}`);
-    } else {
-      S.cash -= 100;
-      say('Policja', 'Sprawdziliśmy: towar czysty, klient niewinny. Fałszywe wezwanie: −100 zł. Proszę nam nie zawracać głowy.', false);
-    }
-    updateHUD(); c.state = 'leaving';
-    setTimeout(() => { S.shutT = 1; setTimeout(() => { S.cur = null; spend(trafficGap()); nextCustomer(); }, 800); }, 2800);
-  }, 1800);
+    S.police = 1; // migają koguty za drzwiami
+    playSiren();
+    setTimeout(() => {
+      S.police = 2; // wchodzi policjant obok klienta
+      if (c.stolen) {
+        c.stolen.done = true;
+        const reward = S.upg.kamery ? 250 : 150; S.cash += reward;
+        say('Policja', `Policja! Proszę się nie ruszać! Ten przedmiot pochodzi z kradzieży (${c.stolen.place}). Dziękujemy za czujność, nagroda: ${zl(reward)}.`, true);
+        toast(`🚔 Złodziej zatrzymany! +${zl(reward)}`);
+      } else {
+        S.cash -= 100;
+        say('Policja', 'Sprawdziliśmy: towar czysty, klient niewinny. Fałszywe wezwanie: −100 zł. Proszę nam nie zawracać głowy.', true);
+      }
+      updateHUD(); c.state = 'leaving';
+      setTimeout(() => { S.shutT = 1; setTimeout(() => { S.police = 0; S.cur = null; spend(trafficGap()); nextCustomer(); }, 800); }, 3200);
+    }, 900);
+  }, 1100);
 }
 function accept(v) {
   const c = S.cur; S.cash -= v; clearActions(); $('info').textContent = '';
   say(c.name, ln(c, 'accept'));
   if (c.kind === 'pawn') {
-    const due = S.day + (6 - S.day % 7), days = pawnDays(), repay = Math.round(v * (1 + RATE * days));
+    const due = pawnDue(), days = pawnDays(), repay = Math.round(v * (1 + RATE * days));
     const trust = c.reg ? S.regulars[c.reg].trust : 0;
     const will = Math.random() < c.rel + 0.03 * trust;
     S.pawns.push({ id: UID++, item: c.item, client: c.name, reg: c.reg, look: c.look, loan: v, repay, day: S.day, due, status: 'aktywny', redeemDay: will ? ri(S.day + 1, due) : null });
@@ -1155,7 +1209,8 @@ function accept(v) {
 }
 function angry() { say(S.cur.name, ln(S.cur, 'angry')); clearActions(); $('info').textContent = ''; leave(); }
 function refuse() { say('Ty', 'Nie, dziękuję. Nie biorę.', false); clearActions(); setTimeout(() => { say(S.cur.name, ln(S.cur, 'refuse')); leave(); }, 800); }
-function pawnDays() { return 7 - S.day % 7; }
+function pawnDays() { return S.day % 7 === 6 ? 7 : 7 - S.day % 7; }
+function pawnDue() { return S.day % 7 === 6 ? S.day + 7 : S.day + (6 - S.day % 7); }
 function doRedeem() {
   const c = S.cur, pw = c.pawn; clearActions(); spend(3);
   S.cash += pw.repay; pw.status = 'wykupiony';
@@ -1193,8 +1248,14 @@ function proposeItem(inv) {
   c.sel = inv; c.lastOffer = 0;
   const dm = (SEASONS[S.season].demand[inv.item.type] || 1) * rumorMult(inv.item.type);
   c.maxPay = Math.max(3, Math.round(val(inv.item) * rnd(1.05, 1.5) * rel * dm));
-  c.bid = Math.max(2, Math.round(c.maxPay * rnd(0.6, 0.8)));
-  say(c.name, `${rel === 1 ? 'O, to jest to!' : 'Hmm, to nie dokładnie to, ale może być.'} Na metce ${zl(inv.price)}... A da pan za ${zl(c.bid)}?`);
+  const rawBid = Math.max(2, Math.round(c.maxPay * rnd(0.6, 0.8)));
+  if (rawBid >= inv.price) {
+    c.bid = inv.price;
+    say(c.name, `${rel === 1 ? 'O, to jest to!' : 'Hmm, to nie dokładnie to, ale może być.'} Na metce tylko ${zl(inv.price)}? Biorę od ręki!`);
+  } else {
+    c.bid = rawBid;
+    say(c.name, `${rel === 1 ? 'O, to jest to!' : 'Hmm, to nie dokładnie to, ale może być.'} Na metce ${zl(inv.price)}... A da pan za ${zl(c.bid)}?`);
+  }
   sellActions();
 }
 function sellActions() {
@@ -1241,7 +1302,9 @@ function sold(p) {
   if (inv.boss && S.boss && p >= inv.boss.min) S.boss.sold++;
   clearActions(); $('info').textContent = '';
   say(c.name, pick(['Dobra, biorę!', 'Super, żona się ucieszy.', 'Interes życia, dziękuję!']));
-  toast(`Sprzedano za ${zl(p)} (${p - inv.cost >= 0 ? 'zysk' : 'strata'} ${zl(Math.abs(p - inv.cost))})`);
+  toast(inv.boss
+    ? `Sprzedano towar szefa za ${zl(p)} (min. ${zl(inv.boss.min)})`
+    : `Sprzedano za ${zl(p)} (koszt ${zl(inv.cost)}, ${p - inv.cost >= 0 ? 'zysk' : 'strata'} ${zl(Math.abs(p - inv.cost))})`);
   updateHUD(); leave();
 }
 
@@ -1423,7 +1486,7 @@ function renderComputer() {
     const t = el('table', '<tr><th></th><th>Przedmiot</th><th>Koszt</th><th>Cena na półce</th><th>Gdzie</th></tr>');
     for (const inv of S.inventory) {
       const tr = el('tr'); const td = el('td'); td.appendChild(thumb(inv.item)); tr.appendChild(td);
-      tr.appendChild(el('td', itemLabel(inv.item))); tr.appendChild(el('td', zl(inv.cost))); tr.appendChild(el('td', zl(inv.price)));
+      tr.appendChild(el('td', (inv.boss ? '👔 ' : '') + itemLabel(inv.item))); tr.appendChild(el('td', inv.boss ? `szef (min. ${zl(inv.boss.min)})` : zl(inv.cost))); tr.appendChild(el('td', zl(inv.price)));
       tr.appendChild(el('td', inv.slot ? (inv.slot[0] === 'w' ? 'witryna' : 'półka') : 'zaplecze')); t.appendChild(tr);
     }
     B.appendChild(t);
@@ -1497,7 +1560,7 @@ $('shelfClose').onclick = () => $('shelves').classList.add('hidden');
 function slotEl(id) {
   const d = el('div'); d.className = 'slot';
   const inv = S.inventory.find(i => i.slot === id);
-  if (inv) { d.appendChild(thumb(inv.item)); d.appendChild(el('div', zl(inv.price))); if (S.sel === inv) d.classList.add('sel'); d.onclick = () => { S.sel = inv; renderShelves(); }; }
+  if (inv) { d.appendChild(thumb(inv.item)); d.appendChild(el('div', `${inv.boss ? '👔 ' : ''}${zl(inv.price)}`)); if (inv.boss) d.style.borderColor = '#e6a83a'; if (S.sel === inv) d.classList.add('sel'); d.onclick = () => { S.sel = inv; renderShelves(); }; }
   else { d.appendChild(el('div', S.sel ? 'postaw tutaj' : 'wolne')); d.onclick = () => { if (S.sel) { S.sel.slot = id; renderShelves(); } }; }
   return d;
 }
@@ -1507,15 +1570,15 @@ function renderShelves() {
   for (let i = 0; i < 3; i++) w.appendChild(slotEl('w' + i)); B.appendChild(w);
   const s = el('div'); s.appendChild(el('h3', 'Półki'));
   for (let i = 0; i < 10; i++) s.appendChild(slotEl('s' + i)); B.appendChild(s);
-  const m = el('div'); m.appendChild(el('h3', `Zaplecze (niewystawione) · miejsce: ${usedSpace()}/${capacity()} (zastawy też zajmują miejsce)`));
+  const m = el('div'); m.appendChild(el('h3', `Zaplecze (niewystawione, kupione) · miejsce: ${usedSpace()}/${capacity()}`));
   const un = S.inventory.filter(i => !i.slot);
   if (!un.length) m.appendChild(el('p', 'Pusto.'));
-  for (const inv of un) { const d = el('div'); d.className = 'slot' + (S.sel === inv ? ' sel' : ''); d.appendChild(thumb(inv.item)); d.appendChild(el('div', inv.item.name)); d.onclick = () => { S.sel = inv; renderShelves(); }; m.appendChild(d); }
+  for (const inv of un) { const d = el('div'); d.className = 'slot' + (S.sel === inv ? ' sel' : ''); if (inv.boss) d.style.borderColor = '#e6a83a'; d.appendChild(thumb(inv.item)); d.appendChild(el('div', (inv.boss ? '👔 ' : '') + inv.item.name)); d.onclick = () => { S.sel = inv; renderShelves(); }; m.appendChild(d); }
   B.appendChild(m);
   const pBox = el('div');
   const activePawns = S.pawns.filter(p => p.status === 'aktywny');
   const redeeming = S.cur && S.cur.kind === 'redeem' && S.cur.state === 'talk' ? S.cur.pawn : null;
-  pBox.appendChild(el('h3', `Rzeczy zastawione (przechowalnia: ${activePawns.length})${redeeming ? ' — kliknij przedmiot, który odbiera ' + redeeming.client : ''}`));
+  pBox.appendChild(el('h3', `Rzeczy zastawione (przechowalnia: ${usedPawnSpace()}/${pawnCap()})${redeeming ? ' — kliknij przedmiot, który odbiera ' + redeeming.client : ''}`));
   if (!activePawns.length) pBox.appendChild(el('p', 'Brak aktywnych zastawów.'));
   for (const pw of activePawns) {
     const d = el('div'); d.className = 'slot';
@@ -1598,22 +1661,95 @@ function genBlackMarket() {
 }
 function rollWeather() { S.weather = pick(SEASONS[S.season].weather); }
 
+function runCoworkerShift(tDay) {
+  const log = [];
+  // 1) Sprzedaje z półek 1–3 rzeczy (nigdy wszystko!)
+  const onShelf = S.inventory.filter(i => i.slot);
+  const maxSell = onShelf.length >= 6 ? 3 : onShelf.length >= 3 ? 2 : onShelf.length >= 1 ? 1 : 0;
+  let soldCount = 0;
+  for (const inv of shuffle(onShelf.slice())) {
+    if (soldCount >= maxSell) break;
+    const V = val(inv.item), Pp = Math.max(1, inv.price);
+    const p = 0.48 * Math.min(1.5, (V * 1.25) / Pp) * (inv.slot[0] === 'w' ? 1.3 : 1) * (SEASONS[S.season].demand[inv.item.type] || 1) * rumorMult(inv.item.type);
+    if (Math.random() < Math.min(0.75, p)) {
+      S.cash += Pp; S.inventory.splice(S.inventory.indexOf(inv), 1);
+      if (inv.boss && S.boss && Pp >= inv.boss.min) S.boss.sold++;
+      log.push(inv.boss
+        ? `💵 Sprzedał towar szefa: ${itemLabel(inv.item)} za ${zl(Pp)} (min. ${zl(inv.boss.min)})`
+        : `💵 Sprzedał z półki: ${itemLabel(inv.item)} za ${zl(Pp)} (koszt ${zl(inv.cost)}, ${Pp - inv.cost >= 0 ? 'zysk' : 'strata'} ${zl(Math.abs(Pp - inv.cost))})`);
+      soldCount++;
+    }
+  }
+  // 2) Wydaje wykupione zastawy przypadające na zmianę Tomka
+  for (const pw of S.pawns) if (pw.status === 'aktywny' && pw.redeemDay === tDay) {
+    pw.status = 'wykupiony'; S.cash += pw.repay;
+    log.push(`📦 Wydał zastaw: ${itemLabel(pw.item)} (${pw.client}, +${zl(pw.repay)})`);
+    if (pw.reg) { const rr = S.regulars[pw.reg]; rr.trust++; rr.redeemed++; }
+  }
+  // 3) Przepadłe zastawy z dnia Tomka
+  for (const pw of S.pawns) if (pw.status === 'aktywny' && pw.due <= tDay) {
+    pw.status = 'przepadł';
+    S.inventory.push({ item: pw.item, cost: pw.loan, price: Math.round(pw.loan * 1.4), slot: null });
+    log.push(`📕 Przepadł zastaw: ${itemLabel(pw.item)} (${pw.client}) — trafił na zaplecze.`);
+    if (pw.reg) { const r = S.regulars[pw.reg]; r.trust = Math.max(0, r.trust - 2); r.lost++; }
+  }
+  // 4) Przyjmuje do 2 rzeczy pod zastaw (jeśli jest miejsce i gotówka)
+  for (let n = 0; n < 2; n++) {
+    if (S.cash < 200 || tDay % 7 >= 6) break;
+    if (n === 1 && Math.random() > 0.65) break;
+    const pType = pick(Object.keys(ITEMS).filter(k => !ITEMS[k].gold || Math.random() < 0.3));
+    const it = makeItem(pType, { fakeChance: 0.15 });
+    const loan = Math.max(20, Math.round(val(it) * rnd(0.42, 0.62)));
+    if (fitsPawn(it) && loan <= S.cash * 0.35) {
+      const due = tDay + (6 - tDay % 7), days = 7 - tDay % 7, repay = Math.round(loan * (1 + RATE * days));
+      const cname = pick(M_NAMES.concat(F_NAMES));
+      S.cash -= loan;
+      S.pawns.push({ id: UID++, item: it, client: cname, reg: null, look: randomLook(cname.startsWith('Pani'), 'zwykly'), loan, repay, day: tDay, due, status: 'aktywny', redeemDay: Math.random() < 0.6 ? ri(tDay + 1, due) : null });
+      log.push(`📝 Przyjął pod zastaw: ${itemLabel(it)} od ${cname} (pożyczka ${zl(loan)}, do oddania ${zl(repay)})`);
+    }
+  }
+  // 5) Kupuje do 2 rzeczy na własność (czasem okazja, czasem przepłaci!)
+  for (let n = 0; n < 2; n++) {
+    if (S.cash < 220) break;
+    if (n === 1 && Math.random() > 0.65) break;
+    const bType = pick(Object.keys(ITEMS));
+    const it = makeItem(bType, { fakeChance: 0.2 });
+    const overpay = Math.random() < 0.3;
+    const cost = Math.max(15, Math.round(val(it) * (overpay ? rnd(0.85, 1.15) : rnd(0.42, 0.7))));
+    if (fits(it) && cost <= S.cash * 0.35) {
+      S.cash -= cost;
+      S.inventory.push({ item: it, cost, price: Math.round(cost * 1.35), slot: null });
+      log.push(`🛒 Kupił na zaplecze: ${itemLabel(it)} za ${zl(cost)}${overpay ? ' (chyba trochę przepłacił…)' : ' (sprawdź wady!)'}`);
+    }
+  }
+  if (!log.length) log.push('Spokojna zmiana — nikt nic nie kupił ani nie zastawił.');
+  return log;
+}
+
+function settleWeek(rep) {
+  S.cash -= RENT; rep.push(`🏠 Czynsz za lokal: −${zl(RENT)}`);
+  if (S.boss) {
+    if (S.boss.sold >= S.boss.total) { S.cash += S.boss.reward; rep.push(`👔 Szef zadowolony: sprzedałeś cały jego towar. Premia +${zl(S.boss.reward)}`); }
+    else { S.cash -= S.boss.penalty; rep.push(`👔 Szef wściekły: sprzedane ${S.boss.sold}/${S.boss.total}. Potrącenie −${zl(S.boss.penalty)}`); }
+    for (const inv of S.inventory) delete inv.boss;
+    S.boss = null;
+  }
+  const diff = S.cash - S.weekStartCash;
+  let extra = `<h3>Koniec tygodnia ${Math.floor(S.day / 7) + 1}</h3><p>Wynik tygodnia: <b>${diff >= 0 ? '+' : ''}${zl(diff)}</b></p>`;
+  S.weekStartCash = S.cash;
+  S.seasonLeft--;
+  if (S.seasonLeft <= 0) {
+    S.season = SEASON_ORDER[(SEASON_ORDER.indexOf(S.season) + 1) % 4]; S.seasonLeft = ri(2, 3);
+    extra += `<p>🍂 Zmienia się pora roku: <b>${SEASONS[S.season].name}</b>. Zmienia się też popyt na towar!</p>`;
+  }
+  return extra;
+}
+
 function endDay() {
   clearActions();
   const rep = [];
-  const salesMult = 1 + 0.15 * upgCount();
-  for (const inv of S.inventory.slice()) {
-    if (!inv.slot) continue;
-    const V = val(inv.item), Pp = Math.max(1, inv.price);
-    let p = 0.5 * Math.pow(V * 1.25 / Pp, 2) * salesMult * (SEASONS[S.season].demand[inv.item.type] || 1) * rumorMult(inv.item.type);
-    if (inv.slot[0] === 'w') p *= 1.5;
-    if (Math.random() < Math.min(0.92, p)) {
-      S.cash += Pp; S.inventory.splice(S.inventory.indexOf(inv), 1);
-      if (inv.boss && S.boss && Pp >= inv.boss.min) S.boss.sold++;
-      rep.push(`💵 Sprzedano: ${itemLabel(inv.item)} za ${zl(Pp)} (koszt ${zl(inv.cost)}, ${Pp - inv.cost >= 0 ? 'zysk' : 'strata'} ${zl(Math.abs(Pp - inv.cost))})`);
-    }
-  }
-  // klienci, którzy mieli dziś przyjść po zastaw, wpadają tuż przed zamknięciem
+  // Na TWOJEJ zmianie rzeczy z półek nie sprzedają się już same w nocy — sprzedajesz żywym klientom!
+  // Klienci, którzy mieli dziś przyjść po zastaw, wpadają tuż przed zamknięciem
   for (const r of S.redeemsToday) {
     const pw = r.pawn; if (pw.status !== 'aktywny') continue;
     pw.status = 'wykupiony'; S.cash += pw.repay;
@@ -1637,26 +1773,17 @@ function endDay() {
     const fine = S.upg.kamery ? 0 : 200; S.cash -= fine;
     rep.push(`🚔 Policja skonfiskowała zastaw: ${itemLabel(pw.item)} (strata ${zl(pw.loan)}${fine ? `, mandat −${zl(fine)}` : ''})`);
   }
-  if (!rep.length) rep.push('Dziś nic się nie sprzedało z półek.');
+  if (!rep.length) rep.push('Spokojne zamknięcie zmiany (półki nie sprzedają się już automatycznie — wszystko na zmianie Tomka albo u kupujących w dzień).');
   let extra = '';
-  if (S.day % 7 === 6) {
-    S.cash -= RENT; rep.push(`🏠 Czynsz za lokal: −${zl(RENT)}`);
-    if (S.boss) {
-      if (S.boss.sold >= S.boss.total) { S.cash += S.boss.reward; rep.push(`👔 Szef zadowolony: sprzedałeś cały jego towar. Premia +${zl(S.boss.reward)}`); }
-      else { S.cash -= S.boss.penalty; rep.push(`👔 Szef wściekły: sprzedane ${S.boss.sold}/${S.boss.total}. Potrącenie −${zl(S.boss.penalty)}`); }
-      for (const inv of S.inventory) delete inv.boss;
-      S.boss = null;
-    }
-    const diff = S.cash - S.weekStartCash;
-    extra = `<h3>Koniec tygodnia ${Math.floor(S.day / 7) + 1}</h3><p>Wynik tygodnia: <b>${diff >= 0 ? '+' : ''}${zl(diff)}</b></p>`;
-    S.weekStartCash = S.cash;
-    S.seasonLeft--;
-    if (S.seasonLeft <= 0) {
-      S.season = SEASON_ORDER[(SEASON_ORDER.indexOf(S.season) + 1) % 4]; S.seasonLeft = ri(2, 3);
-      extra += `<p>🍂 Zmienia się pora roku: <b>${SEASONS[S.season].name}</b>. Zmienia się też popyt na towar!</p>`;
-    }
-  }
+  if (S.day % 7 === 6) extra += settleWeek(rep);
+
+  // Zmiana zmiennika (Tomek) następnego dnia — pracujecie co drugi dzień!
+  const coworkerDay = S.day + 1;
+  const cwLog = runCoworkerShift(coworkerDay);
+  S.day = coworkerDay;
+  if (S.day % 7 === 6) extra += settleWeek(cwLog);
   S.day++;
+
   S.goldPrice = Math.round(S.goldPrice * rnd(0.95, 1.06));
   S.silverPrice = clamp(Math.round(S.silverPrice * rnd(0.9, 1.12)), 4, 12);
   rollWeather(); genOffers();
@@ -1664,8 +1791,10 @@ function endDay() {
     showMsg(`<h2>Bankructwo!</h2><p>Komornik zabrał lombard. Kasa: ${zl(S.cash)}</p>`, [['Zagraj od nowa', () => location.reload(), 'main']]);
     return;
   }
-  showMsg(`<h2>Podsumowanie dnia</h2><ul>${rep.map(r => '<li>' + r + '</li>').join('')}</ul>${extra}<p>Kasa: <b>${zl(S.cash)}</b></p><p>Jutro: ${dayLabel(S.day)} · pogoda: ${S.weather} ${WEATHER_ICON[S.weather] || ''} · kurs złota: ${S.goldPrice} zł/g · srebra: ${S.silverPrice} zł/g</p>`,
-    [['Otwórz lombard', () => { hideMsg(); startDay(); }, 'main']]);
+  showMsg(`<h2>Podsumowanie twojej zmiany</h2><ul>${rep.map(r => '<li>' + r + '</li>').join('')}</ul>
+    <h3>Zmiana Tomka (${dayLabel(coworkerDay)})</h3><ul>${cwLog.map(r => '<li>' + r + '</li>').join('')}</ul>
+    ${extra}<p>Kasa: <b>${zl(S.cash)}</b></p><p>Twoja następna zmiana: <b>${dayLabel(S.day)}</b> · pogoda: ${S.weather} ${WEATHER_ICON[S.weather] || ''} · kurs złota: ${S.goldPrice} zł/g · srebra: ${S.silverPrice} zł/g</p>`,
+    [['Otwórz swoją zmianę', () => { hideMsg(); startDay(); }, 'main']]);
 }
 function showMsg(html, btns) {
   $('msgBody').innerHTML = html; const b = $('msgBtns'); b.innerHTML = '';
@@ -1676,7 +1805,8 @@ function hideMsg() { $('msg').classList.add('hidden'); }
 
 function updateHUD() {
   const en = Math.round(S.energy);
-  $('hudText').innerHTML = `<b>${dayLabel(S.day)}</b> · 🕒 <b>${hhmm(Math.min(S.time, 1439))}</b>${S.time >= CLOSE ? ' (zamknięte)' : ''} · ${WEATHER_ICON[S.weather] || ''} ${S.weather} · ${SEASONS[S.season].name} · Kasa: <b>${zl(S.cash)}</b> · 📦 ${usedSpace()}/${capacity()} · ⚡ ${en}%${buffed() ? ' ☕' : ''}${tired() ? ' 😴' : ''}${S.boss ? ` · Szef: ${S.boss.sold}/${S.boss.total}` : ''}`;
+  $('hudText').innerHTML = `<b>${dayLabel(S.day)}</b> · 🕒 <b>${hhmm(Math.min(S.time, 1439))}</b>${S.time >= CLOSE ? ' (zamknięte)' : ''} · ${WEATHER_ICON[S.weather] || ''} ${S.weather} · ${SEASONS[S.season].name} · Kasa: <b>${zl(S.cash)}</b> · 📦 ${usedSpace()}/${capacity()} · 🔒 ${usedPawnSpace()}/${pawnCap()} · ⚡ ${en}%${buffed() ? ' ☕' : ''}${tired() ? ' 😴' : ''}${S.boss ? ` · Szef: ${S.boss.sold}/${S.boss.total}` : ''}`;
+  const cb = $('btnCoffee'); if (cb) { cb.textContent = `☕ Kawa (${S.coffees}/2)`; cb.disabled = S.coffees >= 2 || S.time < S.nextCoffeeAt || S.time >= CLOSE; }
 }
 let musicOn = false, musicTimer = null, musicStep = 0;
 const CHORDS = [
