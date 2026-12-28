@@ -1678,6 +1678,48 @@ function updateHUD() {
   const en = Math.round(S.energy);
   $('hudText').innerHTML = `<b>${dayLabel(S.day)}</b> · 🕒 <b>${hhmm(Math.min(S.time, 1439))}</b>${S.time >= CLOSE ? ' (zamknięte)' : ''} · ${WEATHER_ICON[S.weather] || ''} ${S.weather} · ${SEASONS[S.season].name} · Kasa: <b>${zl(S.cash)}</b> · 📦 ${usedSpace()}/${capacity()} · ⚡ ${en}%${buffed() ? ' ☕' : ''}${tired() ? ' 😴' : ''}${S.boss ? ` · Szef: ${S.boss.sold}/${S.boss.total}` : ''}`;
 }
+let musicOn = false, musicTimer = null, musicStep = 0;
+const CHORDS = [
+  [261.63, 329.63, 392.00, 493.88], // Cmaj7
+  [220.00, 261.63, 329.63, 392.00], // Am7
+  [293.66, 349.23, 440.00, 523.25], // Dm7
+  [196.00, 246.94, 293.66, 349.23]  // G7
+];
+function playMusicStep() {
+  if (!musicOn) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    const t = AC.currentTime;
+    const ch = CHORDS[Math.floor(musicStep / 4) % CHORDS.length];
+    const sub = musicStep % 4;
+    if (sub === 0) {
+      // ciepły bas
+      const bo = AC.createOscillator(), bg = AC.createGain();
+      bo.type = 'triangle'; bo.frequency.value = ch[0] / 2;
+      bg.gain.setValueAtTime(0.035, t); bg.gain.exponentialRampToValueAtTime(0.001, t + 1.8);
+      bo.connect(bg); bg.connect(AC.destination);
+      bo.start(t); bo.stop(t + 1.9);
+    }
+    // delikatna melodyjka / akord z radia
+    const note = ch[sub % ch.length];
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'sine'; o.frequency.value = note * (sub === 3 && Math.random() < 0.4 ? 2 : 1);
+    g.gain.setValueAtTime(0.022, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t); o.stop(t + 1.0);
+    musicStep++;
+  } catch (e) { /* brak audio */ }
+}
+function toggleMusic() {
+  musicOn = !musicOn;
+  const b = $('btnMusic');
+  if (b) b.textContent = musicOn ? '🔊 Radio' : '🔇 Radio';
+  if (musicOn) { playMusicStep(); clearInterval(musicTimer); musicTimer = setInterval(playMusicStep, 520); toast('📻 Radio włączone (spokojna muzyczka w tle)'); }
+  else { clearInterval(musicTimer); musicTimer = null; toast('🔇 Radio wyłączone'); }
+}
+
+$('btnMusic').onclick = toggleMusic;
 $('btnCoffee').onclick = makeCoffee;
 $('btnComp').onclick = () => openComputer();
 $('btnShelf').onclick = () => openShelves();
