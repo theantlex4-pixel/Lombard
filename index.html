@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Lombard „Pod Zastaw”</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="game">
+  <div id="hud"><span id="hudText"></span>
+    <span><button id="btnCoffee">☕ Kawa</button><button id="btnComp">🖥 Komputer</button><button id="btnShelf">🗄 Półki</button></span>
+  </div>
+  <canvas id="scene"></canvas>
+  <div id="dialog">
+    <div id="info"></div>
+    <div id="speaker"></div>
+    <div id="text"></div>
+    <div id="actions"></div>
+  </div>
+</div>
+
+<!-- Oględziny przedmiotu -->
+<div id="inspect" class="modal hidden">
+  <div class="panel">
+    <h2 id="inspTitle">Oględziny</h2>
+    <div class="inspWrap">
+      <canvas id="icv" width="256" height="256"></canvas>
+      <div class="inspSide">
+        <p><b>Kliknij</b> w miejsce, gdzie widzisz wadę (rysa, pęknięcie, odprysk, plama).</p>
+        <p id="inspSideLbl"></p>
+        <div id="inspTools"></div>
+        <p id="inspMsg"></p>
+        <h3>Ustalenia:</h3>
+        <ul id="inspFound"></ul>
+        <button id="inspClose" class="main">Odłóż na blat</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Komputer -->
+<div id="computer" class="modal hidden">
+  <div class="crt">
+    <div class="tabs">
+      <button data-tab="rejestr">Rejestr zastawów</button>
+      <button data-tab="szukaj">Wyszukiwarka / skaner</button>
+      <button data-tab="zloto">Złoto / Srebro</button>
+      <button data-tab="magazyn">Magazyn</button>
+      <button data-tab="klienci">Stali klienci</button>
+      <button data-tab="ogloszenia">Ogłoszenia</button>
+      <button data-tab="czarny">🕵 Czarny rynek</button>
+      <button data-tab="policja">🚔 Policja</button>
+      <button data-tab="remont">Remont</button>
+      <button id="compClose">[X]</button>
+    </div>
+    <div id="compBody"></div>
+  </div>
+</div>
+
+<!-- Półki -->
+<div id="shelves" class="modal hidden">
+  <div class="panel wide">
+    <h2>Półki i witryna</h2>
+    <p class="hint">Kliknij przedmiot (w magazynie albo na półce), potem wolne miejsce, żeby go tam postawić. Witryna sprzedaje lepiej. Sprzedaż liczy się na koniec dnia.</p>
+    <div id="shelfBody"></div>
+    <div id="shelfDetail"></div>
+    <button id="shelfClose" class="main">Zamknij</button>
+  </div>
+</div>
+
+<!-- Okno komunikatów -->
+<div id="msg" class="modal hidden">
+  <div class="panel">
+    <div id="msgBody"></div>
+    <div id="msgBtns"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script src="game.js"></script>
+</body>
+</html>
