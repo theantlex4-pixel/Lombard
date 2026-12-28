@@ -1697,7 +1697,7 @@ function playMusicStep() {
       // ciepły bas
       const bo = AC.createOscillator(), bg = AC.createGain();
       bo.type = 'triangle'; bo.frequency.value = ch[0] / 2;
-      bg.gain.setValueAtTime(0.035, t); bg.gain.exponentialRampToValueAtTime(0.001, t + 1.8);
+      bg.gain.setValueAtTime(0.08, t); bg.gain.exponentialRampToValueAtTime(0.001, t + 1.8);
       bo.connect(bg); bg.connect(AC.destination);
       bo.start(t); bo.stop(t + 1.9);
     }
@@ -1705,18 +1705,29 @@ function playMusicStep() {
     const note = ch[sub % ch.length];
     const o = AC.createOscillator(), g = AC.createGain();
     o.type = 'sine'; o.frequency.value = note * (sub === 3 && Math.random() < 0.4 ? 2 : 1);
-    g.gain.setValueAtTime(0.022, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
+    g.gain.setValueAtTime(0.055, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
     o.connect(g); g.connect(AC.destination);
     o.start(t); o.stop(t + 1.0);
     musicStep++;
   } catch (e) { /* brak audio */ }
 }
-function toggleMusic() {
-  musicOn = !musicOn;
+function startMusic() {
+  if (musicOn) return;
+  musicOn = true;
   const b = $('btnMusic');
-  if (b) b.textContent = musicOn ? '🔊 Radio' : '🔇 Radio';
-  if (musicOn) { playMusicStep(); clearInterval(musicTimer); musicTimer = setInterval(playMusicStep, 520); toast('📻 Radio włączone (spokojna muzyczka w tle)'); }
-  else { clearInterval(musicTimer); musicTimer = null; toast('🔇 Radio wyłączone'); }
+  if (b) { b.textContent = '🔊 Radio'; b.classList.add('main'); }
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {}
+  playMusicStep(); clearInterval(musicTimer); musicTimer = setInterval(playMusicStep, 520);
+}
+function toggleMusic() {
+  if (!musicOn) { startMusic(); toast('📻 Radio włączone (spokojna muzyczka w tle)'); }
+  else {
+    musicOn = false;
+    const b = $('btnMusic');
+    if (b) { b.textContent = '🔇 Radio'; b.classList.remove('main'); }
+    clearInterval(musicTimer); musicTimer = null;
+    toast('🔇 Radio wyłączone');
+  }
 }
 
 $('btnMusic').onclick = toggleMusic;
@@ -1739,4 +1750,4 @@ showMsg(`<h2>Lombard „Pod Zastaw”</h2>
 <li>Komputer: rejestr, wyszukiwarka, kurs złota, <b>komunikaty policji</b> (kradziony towar: 🚨 cichy alarm), ogłoszenia, remont.</li>
 <li>Zaplecze ma <b>ograniczone miejsce</b> (zastawy też je zajmują). Towar sezonowy sprzedaje się tylko w swoim sezonie. ☕ Kawa dodaje energii.</li>
 <li>Półki: wystaw towar i ustal ceny. Sprzedaż liczy się na koniec dnia. W niedzielę płacisz czynsz ${zl(RENT)}.</li>
-</ul>`, [['Otwieramy!', () => { hideMsg(); startDay(); }, 'main']]);
+</ul>`, [['Otwieramy!', () => { hideMsg(); startMusic(); startDay(); }, 'main']]);
