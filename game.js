@@ -11,11 +11,73 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const ri = (a, b) => Math.floor(rnd(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const zl = n => Math.round(n).toLocaleString('pl-PL') + ' zł';
+const zl = n => (LANG === 'en' ? '$' + Math.round(n).toLocaleString('en-US') : Math.round(n).toLocaleString('pl-PL') + ' zł');
 const fmt = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => (o[k] !== undefined ? o[k] : m));
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const DAYS = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
-const dayLabel = d => DAYS[d % 7] + ' (tydz. ' + (Math.floor(d / 7) + 1) + ')';
+let LANG = 'pl';
+const EN_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const EN_SEASONS = { lato: 'Summer', jesien: 'Autumn', zima: 'Winter', wiosna: 'Spring' };
+const EN_WEATHER = { 'słońce': 'sun', 'upał': 'heatwave', 'deszcz': 'rain', 'pochmurno': 'cloudy', 'wiatr': 'wind', 'śnieg': 'snow', 'mróz': 'frost' };
+const EN_ITEMS = {
+  telefon: 'Smartphone', laptop: 'Laptop', pad: 'Controller', sluchawki: 'Headphones', aparat: 'Digital camera',
+  zegarek: 'Watch', zegarekSportowy: 'Sports watch', zegarekElegancki: 'Dress watch', zegarekZwykly: 'Simple watch',
+  wiertarka: 'Drill', szlifierka: 'Angle grinder', spawarka: 'Welder', mlotek: 'Hammer', klucze: 'Wrench set', wiertla: 'Drill bit set',
+  grzejnik: 'Oil heater', wentylator: 'Fan', krasnal: 'Garden gnome', konsola: 'Console', wedka: 'Fishing rod', sanki: 'Sled', gitara: 'Guitar',
+  lancuszek: 'Gold chain', pierscionek: 'Gold ring', bransoletka: 'Gold bracelet', moneta: 'Old coin',
+  tablet: 'Tablet', glosnik: 'Bluetooth speaker', telewizor: 'TV', mikrofala: 'Microwave', ekspres: 'Coffee maker', odkurzacz: 'Vacuum cleaner',
+  hulajnoga: 'Electric scooter', narty: 'Skis',
+  srebrneKolczyki: 'Silver earrings', srebrnyWisiorek: 'Silver pendant', srebrnyLancuszek: 'Silver chain',
+  karty: 'Playing cards', zapalniczka: 'Lighter', otwieracz: 'Old bottle opener'
+};
+const EN_PHRASES = [
+  ['Otwieramy!', 'Open shop!'], ['Podnieś okienko', 'Open window'], ['Zamknij dzień', 'Close day'],
+  ['Obejrzyj przedmiot', 'Inspect item'], ['Obejrzyj:', 'Inspect:'], ['Wytknij ustalenia', 'Point out defects'],
+  ['Pożyczę tyle', 'Offer loan'], ['Dam tyle', 'Offer cash'], ['Przyjmij', 'Accept'], ['Cichy alarm', 'Silent alarm'], ['Odmów', 'Refuse'],
+  ['Sprzedam za tyle', 'Sell for this'], ['Pokaż coś innego', 'Show something else'], ['Nie sprzedam', 'No deal'],
+  ['Nie mam nic takiego', 'Nothing like that'], ['Nie mam drobnych', 'No spare change'], ['Daj ', 'Give '],
+  ['Dobra, szefie', 'Got it, boss'], ['Znajdź i wydaj przedmiot', 'Find & hand over item'],
+  ['Dzień dobry.', 'Hello.'], ['Dzień dobry,', 'Hello,'], ['Witam,', 'Hello,'], ['No dzień dobry,', 'Good day,'],
+  ['Szefie,', 'Boss,'], ['Kierowniku,', 'Chief,'], ['Prezesie,', 'Boss,'], ['Panie,', 'Mister,'],
+  ['Nówka sztuka, nie śmigana!', 'Brand new, never used!'], ['Stan idealny, panie, jak z fabryki.', 'Mint condition, straight from the factory.'],
+  ['Ani jednej rysy, mówię panu.', 'Not a single scratch, I swear.'], ['Leżało w szufladzie, nic nie ruszane.', 'Been sitting in a drawer untouched.'],
+  ['Chcę to zastawić na tydzień. Myślałem o', 'I want to pawn this for a week. Thinking'],
+  ['Chcę to sprzedać. Myślałem o', 'I want to sell this. Thinking'],
+  ['Dorzucam do kompletu:', 'Throwing in as a set:'],
+  ['Dobra, bierz pan. Ubijamy.', 'Deal, take it.'], ['Zgoda, niech stracę.', 'Fine, deal.'],
+  ['Dobra, biorę!', 'Great, I\'ll take it!'], ['Super, żona się ucieszy.', 'Awesome, my wife will love it.'],
+  ['Interes życia, dziękuję!', 'Deal of a lifetime, thanks!'],
+  ['Nie, dziękuję. Nie biorę.', 'No, thanks. I\'ll pass.'], ['No to nie. Łaska bez łaski.', 'Fine then, your loss.'],
+  ['Idę do konkurencji!', 'I\'m going to the competition!'], ['Złodziejstwo w biały dzień! Do widzenia!', 'Daylight robbery! Goodbye!'],
+  ['Ktoś stoi przy okienku.', 'Someone is at the window.'], ['Otwierasz lombard.', 'You open the pawn shop.'],
+  ['Wybiła 17:00. Zamykasz lombard.', 'It\'s 5:00 PM. Closing the shop.'],
+  ['Dzień dobry. Szukam:', 'Hello. I\'m looking for:'], ['Macie coś takiego? Albo coś podobnego?', 'Got anything like that? Or similar?'],
+  ['ZASTAW do niedzieli', 'PAWN until Sunday'], ['SKUP', 'BUY'], ['SPRZEDAŻ', 'SALE'],
+  ['klient chce:', 'wants:'], ['nastrój:', 'mood:'], ['metka', 'tag'], ['klient daje:', 'offers:'],
+  ['TWÓJ KOSZT:', 'YOUR COST:'], ['MIN. SZEFA:', 'BOSS MIN:'], ['PROŚBA O DROBNE', 'BEGGING FOR CHANGE'],
+  ['WYKUP', 'REDEEM'], ['pożyczono', 'loaned'], ['do oddania', 'to repay'],
+  ['Oględziny:', 'Inspection:'], ['Ustalenia:', 'Findings:'], ['— nic jeszcze —', '— nothing yet —'],
+  ['Obróć', 'Rotate'], ['Test kwasem', 'Acid test'], ['Połóż na wadze', 'Weigh it'],
+  ['Bóg zapłać, szefie!', 'Bless you, boss!'], ['Dzięki kierowniku, kiedyś się odwdzięczę!', 'Thanks chief, I\'ll repay you someday!'],
+  ['Ech, trudno... pójdę pod Żabkę.', 'Oh well... back to the corner store.'],
+  ['Panie kierowniku,', 'Chief,'], ['klient nie kupił', 'no deal'], ['pobudzony', 'caffeinated'], ['zmęczony', 'tired'],
+  ['rysa', 'scratch'], ['pęknięcie', 'crack'], ['odprysk', 'chip'], ['plama / rdza', 'stain / rust'],
+  ['*Trzask drzwi* Przyjechał szef.', '*Door slams* The boss is here.'],
+  ['*Puk, puk*', '*Knock, knock*'],
+  ['przód', 'front'], ['tył', 'back'], ['karton', 'box'], ['Waga:', 'Weight:']
+];
+const tr = (pl, en) => (LANG === 'en' ? en : pl);
+function trStr(s) {
+  if (LANG !== 'en' || !s) return s;
+  let out = String(s);
+  for (const [k, v] of Object.entries(EN_ITEMS)) {
+    const plName = ITEMS[k] && ITEMS[k].name;
+    if (plName) out = out.replaceAll(plName, v).replaceAll(plName.toLowerCase(), v.toLowerCase());
+  }
+  for (const [pl, en] of EN_PHRASES) out = out.replaceAll(pl, en);
+  return out;
+}
+const dayLabel = d => (LANG === 'en' ? EN_DAYS[d % 7] + ' (wk. ' + (Math.floor(d / 7) + 1) + ')' : DAYS[d % 7] + ' (tydz. ' + (Math.floor(d / 7) + 1) + ')');
 let UID = 1;
 
 function shade(hex, amt) {
@@ -58,7 +120,7 @@ function blip(n, pitch) {
 const ITEMS = {
   telefon: {
     name: 'Smartfon', cat: 'elektronika',
-    models: [['Ajfon 11', 1700], ['Samsong Galaksi A52', 1000], ['Ksiaomi Redmi 9', 550], ['Nokja 3310', 120]],
+    models: [['Ajfon 11', 1700], ['Samsong Galaksi A52', 1000], ['Ksiaomi Redmi 9', 550], ['Szajomi A2 Lite', 280], ['Alkatel 1B', 190], ['Nokja 3310', 120]],
     surf: { front: [[10, 5, 12, 20]], back: [[10, 10, 12, 17]] },
     draw(g, s) {
       if (s === 'front') { R(g, 9, 3, 14, 26, '#1a1a1a'); R(g, 10, 5, 12, 20, '#1f3a55'); R(g, 11, 6, 4, 7, '#2e5070'); R(g, 14, 4, 4, 1, '#3a3a3a'); R(g, 15, 26, 2, 2, '#333333'); }
@@ -92,7 +154,7 @@ const ITEMS = {
   },
   sluchawki: {
     name: 'Słuchawki', cat: 'elektronika', mirror: true,
-    models: [['Sony WH-1000', 900], ['JBL Tjun', 200], ['Słuchawki z kiosku', 25]],
+    models: [['Sony WH-1000', 900], ['HuperX Klaud II', 420], ['JBL Tjun', 200], ['Słuchawki z kiosku', 25]],
     surf: { front: [[4, 16, 7, 10], [21, 16, 7, 10]] },
     draw(g) {
       for (let x = 7; x <= 24; x++) { const y = Math.round(4 + ((x - 16) * (x - 16)) / 13); P(g, x, y, '#2a2a2a'); P(g, x, y + 1, '#444444'); }
@@ -102,7 +164,7 @@ const ITEMS = {
   },
   aparat: {
     name: 'Aparat cyfrowy', cat: 'elektronika',
-    models: [['Kanon EOS 2000D', 1500], ['Nikkon Coolpix', 500], ['Olimpus z komunii', 150]],
+    models: [['Kanon EOS 2000D', 1500], ['Nikkon Coolpix', 500], ['Kodak z hipermarketu', 190], ['Olimpus z komunii', 150]],
     surf: { front: [[5, 11, 22, 12]], back: [[6, 12, 13, 10], [20, 12, 7, 10]] },
     draw(g, s) {
       R(g, 4, 10, 24, 14, '#232323'); R(g, 8, 7, 8, 3, '#2f2f2f');
@@ -159,7 +221,7 @@ const ITEMS = {
   },
   konsola: {
     name: 'Konsola', cat: 'elektronika',
-    models: [['PadStation 5', 2300], ['Iksboks Series', 2000], ['Nintendo Swicz', 1300], ['PadStation 2 (retro)', 250]],
+    models: [['PadStation 5', 2300], ['Iksboks Series', 2000], ['Nintedo Swicz', 1300], ['PadStation 2 (retro)', 250]],
     surf: { front: [[5, 11, 22, 10]], back: [[5, 11, 22, 12]] },
     draw(g, s) {
       if (s === 'front') { R(g, 4, 10, 24, 12, '#f0f0f0'); R(g, 4, 10, 24, 2, '#d8d8d8'); R(g, 5, 13, 22, 1, '#222222'); R(g, 8, 16, 10, 1, '#555555'); P(g, 24, 16, '#3399ff'); R(g, 4, 22, 24, 2, '#222222'); }
@@ -355,6 +417,84 @@ const ITEMS = {
       else { R(g, 14, 21, 4, 1, '#8a929c'); R(g, 15, 23, 2, 1, '#8a929c'); }
     }
   },
+  zegarekSportowy: {
+    name: 'Zegarek sportowy', cat: 'inne', base: 260,
+    surf: { front: [[10, 10, 12, 12]], back: [[11, 11, 10, 10]] },
+    draw(g, s) {
+      R(g, 12, 0, 8, 32, '#222831'); R(g, 13, 2, 6, 4, '#393e46'); R(g, 13, 26, 6, 4, '#393e46');
+      R(g, 9, 9, 14, 14, '#1b1b1b');
+      if (s === 'front') { R(g, 10, 10, 12, 12, '#0d2b1f'); R(g, 12, 13, 8, 3, '#33ff99'); R(g, 12, 18, 5, 1, '#ff6633'); P(g, 23, 12, '#ff6633'); P(g, 23, 19, '#ff6633'); }
+      else { R(g, 11, 11, 10, 10, '#444444'); R(g, 14, 14, 4, 4, '#666666'); }
+    }
+  },
+  zegarekElegancki: {
+    name: 'Zegarek elegancki', cat: 'inne', base: 780,
+    surf: { front: [[11, 11, 10, 10]], back: [[11, 11, 10, 10]] },
+    draw(g, s) {
+      R(g, 13, 0, 6, 32, '#3b2414');
+      C(g, 16, 16, 7, '#c9a227'); C(g, 16, 16, 6, s === 'front' ? '#1a1f2e' : '#b59220');
+      if (s === 'front') { P(g, 16, 11, '#f0d070'); P(g, 16, 21, '#f0d070'); P(g, 11, 16, '#f0d070'); P(g, 21, 16, '#f0d070'); R(g, 16, 12, 1, 5, '#f0d070'); R(g, 16, 16, 4, 1, '#f0d070'); }
+      else { R(g, 13, 14, 6, 1, '#8f7216'); R(g, 14, 17, 4, 1, '#8f7216'); }
+    }
+  },
+  zegarekZwykly: {
+    name: 'Zwykły zegarek', cat: 'inne', base: 95,
+    surf: { front: [[12, 12, 8, 8]], back: [[12, 12, 8, 8]] },
+    draw(g, s) {
+      R(g, 14, 3, 4, 26, '#4a4e54');
+      C(g, 16, 16, 5, '#888888'); C(g, 16, 16, 4, s === 'front' ? '#eeeeee' : '#aaaaaa');
+      if (s === 'front') { R(g, 16, 13, 1, 4, '#222222'); R(g, 16, 16, 3, 1, '#222222'); }
+      else { R(g, 14, 15, 4, 2, '#777777'); }
+    }
+  },
+  mlotek: {
+    name: 'Młotek ciesielski', cat: 'narzędzia', base: 65, mirror: true,
+    surf: { front: [[8, 6, 16, 6], [14, 12, 4, 16]] },
+    draw(g) {
+      R(g, 14, 11, 4, 18, '#a06a38'); R(g, 15, 11, 1, 18, '#b87e46');
+      R(g, 8, 5, 15, 6, '#6e737a'); R(g, 8, 5, 15, 2, '#8e949c'); R(g, 21, 5, 3, 3, '#4e5258'); R(g, 6, 6, 2, 4, '#5a5e64');
+    }
+  },
+  klucze: {
+    name: 'Zestaw kluczy', cat: 'narzędzia', base: 140, mirror: true,
+    surf: { front: [[5, 8, 22, 16]] },
+    draw(g) {
+      R(g, 4, 9, 24, 14, '#2a4a7a');
+      for (let i = 0; i < 4; i++) { const y = 11 + i * 3; R(g, 6, y, 18 - i * 2, 2, '#c8cfd6'); P(g, 5, y, '#8a929c'); }
+    }
+  },
+  wiertla: {
+    name: 'Zestaw wierteł', cat: 'narzędzia', base: 85, mirror: true,
+    surf: { front: [[5, 7, 22, 18]] },
+    draw(g) {
+      R(g, 5, 6, 22, 20, '#333333'); R(g, 6, 7, 20, 18, '#4a4a4a');
+      for (let i = 0; i < 5; i++) { const x = 8 + i * 3.5; R(g, Math.round(x), 8, 2, 15 - (i % 3) * 2, '#cfd6dc'); P(g, Math.round(x), 11, '#888888'); P(g, Math.round(x) + 1, 14, '#888888'); }
+    }
+  },
+  karty: {
+    name: 'Karty do gry', cat: 'drobiazgi', base: 5,
+    surf: { front: [[9, 6, 14, 20]], back: [[9, 6, 14, 20]] },
+    draw(g, s) {
+      R(g, 9, 6, 14, 20, '#f4f4f0'); R(g, 10, 7, 12, 18, s === 'front' ? '#ffffff' : '#b82828');
+      if (s === 'front') { R(g, 14, 12, 4, 4, '#cc2222'); R(g, 15, 16, 2, 2, '#cc2222'); P(g, 11, 8, '#cc2222'); P(g, 20, 23, '#cc2222'); }
+      else { for (let y = 9; y < 23; y += 3) for (let x = 12; x < 21; x += 3) P(g, x, y, '#f4f4f0'); }
+    }
+  },
+  zapalniczka: {
+    name: 'Zapalniczka', cat: 'drobiazgi', base: 4,
+    surf: { front: [[11, 8, 10, 18]], back: [[11, 8, 10, 18]] },
+    draw(g) {
+      R(g, 11, 10, 10, 16, '#2a78c8'); R(g, 12, 11, 3, 14, '#509be6');
+      R(g, 12, 7, 8, 3, '#b8b8b8'); R(g, 13, 6, 3, 1, '#e67822'); R(g, 18, 7, 2, 2, '#444444');
+    }
+  },
+  otwieracz: {
+    name: 'Stary otwieracz', cat: 'drobiazgi', base: 3, mirror: true,
+    surf: { front: [[8, 12, 16, 8]] },
+    draw(g) {
+      R(g, 6, 14, 14, 4, '#9a6a3a'); R(g, 20, 13, 6, 6, '#9098a0'); R(g, 22, 15, 3, 2, '#3a2a1c');
+    }
+  },
   srebrnyLancuszek: {
     name: 'Srebrny łańcuszek', cat: 'srebro', silver: true, w: [8, 30], acid: [16, 22],
     surf: { front: [[14, 19, 4, 9]], back: [[14, 19, 4, 9]] },
@@ -373,7 +513,8 @@ const DEF = {
 };
 
 const SIZES = {
-  telefon: 1, laptop: 1, pad: 1, sluchawki: 1, aparat: 1, zegarek: 1, lancuszek: 1, pierscionek: 1,
+  telefon: 1, laptop: 1, pad: 1, sluchawki: 1, aparat: 1, zegarek: 1, zegarekSportowy: 1, zegarekElegancki: 1, zegarekZwykly: 1,
+  mlotek: 1, klucze: 1, wiertla: 1, karty: 1, zapalniczka: 1, otwieracz: 1, lancuszek: 1, pierscionek: 1,
   tablet: 1, glosnik: 1, bransoletka: 1, moneta: 1, srebrneKolczyki: 1, srebrnyWisiorek: 1, srebrnyLancuszek: 1,
   krasnal: 2, wiertarka: 2, wentylator: 2, konsola: 2, wedka: 2, szlifierka: 2, ekspres: 2,
   grzejnik: 3, sanki: 3, gitara: 3, telewizor: 3, spawarka: 3, mikrofala: 3, odkurzacz: 3, hulajnoga: 3, narty: 3
@@ -445,7 +586,7 @@ function val(it) {
   for (const d of it.defects) v *= DEF[d.kind].m;
   return v;
 }
-function itemLabel(it) { return it.model ? it.name + ' ' + it.model : it.name; }
+function itemLabel(it) { const n = LANG === 'en' ? (EN_ITEMS[it.type] || it.name) : it.name; return it.model ? n + ' ' + it.model : n; }
 
 function itemCanvas(it, side) {
   it._c = it._c || {};
@@ -536,25 +677,40 @@ const ZBYSZEK = ['Synek mi choruje, na syrop potrzebuję.', 'Teraz córka chora.
 
 const REGULARS = {
   zdzisiek: {
-    name: 'Zdzisiek', pers: 'menel', items: ['krasnal', 'krasnal', 'sluchawki', 'wiertarka', 'wentylator', 'srebrnyWisiorek', 'srebrnyLancuszek'], pawn: 0.4, rel: 0.3, pat: 3, desp: [0.3, 0.5],
+    name: 'Zdzisiek', pers: 'menel', items: ['krasnal', 'karty', 'zapalniczka', 'otwieracz', 'wiertarka', 'wentylator', 'srebrnyWisiorek'], pawn: 0.35, rel: 0.3, pat: 3, desp: [0.3, 0.5],
     look: { skin: '#e0a98a', hair: '#5a4a3a', hairStyle: 1, shirt: '#6b5b3e', stubble: true, nose: '#d0485a', cap: '#3d4a2a' },
     hello: ['Szefie, szefuńciu, dzień dobry! Mam tu skarb prawdziwy.', 'Kierowniku, ja tylko na chwileczkę, bo mi się spieszy... do sklepu.', 'Dzień dobry panu! Ja dzisiaj trzeźwy jak niemowlę, słowo honoru.'],
-    claim: ['To jest antyk, przedwojenny, mówię panu!', 'Po cioci mam. Znaczy... ciocia by chciała, żebym sprzedał.', 'Znalazłem... znaczy, kupiłem. Dawno. Nówka.']
+    claim: ['To jest antyk, przedwojenny, mówię panu!', 'Po cioci mam. Znaczy... ciocia by chciała, żebym sprzedał.', 'Znalazłem... znaczy, kupiłem. Dawno. Nówka.'],
+    beg: ['Szefie, ratuj... żona mnie z domu wyrzuciła jeszcze w 2012, od tamtej pory zbieram na bilet. Brakuje mi akurat {p}.', 'Panie kierowniku, pamięta pan ten mój krasnal? Oddam w piątek, daj pan {p} na chleb... i małą oranżadę.']
+  },
+  stasiu: {
+    name: 'Stasiu spod Żabki', pers: 'menel', items: ['karty', 'zapalniczka', 'otwieracz', 'mlotek', 'zegarekZwykly'], pawn: 0.15, rel: 0.25, pat: 4, desp: [0.25, 0.45],
+    look: { skin: '#d89b7e', hair: '#7a7a7a', hairStyle: 1, shirt: '#4a5a40', stubble: true, nose: '#c84a4a', cap: '#2b2b2b' },
+    hello: ['Szanowanie, szefie. Dawniej to ja dźwigiem na budowie machałem...', 'Bry, kierowniku! Stasiu melduje się spod sklepu.'],
+    claim: ['Na piwko... znaczy na drożdżówkę zbieram. Daj pan grosze jakieś.', 'Z mojego warsztatu jeszcze, jak budowałem osiedle. Solidna robota!'],
+    beg: ['Szefie, wypiłem już trzy piwka z chłopakami, a do kompletu brakuje mi równo {p}. Nie bądź pan żyła!', 'Panie, ręce mi się trzęsą jak po nocnej zmianie na dźwigu. Poratuj pan {p}, w poniedziałek oddam.']
+  },
+  zenek: {
+    name: 'Zenek „Bąbel”', pers: 'menel', items: ['zapalniczka', 'karty', 'otwieracz', 'krasnal', 'klucze'], pawn: 0.2, rel: 0.2, pat: 3, desp: [0.25, 0.45],
+    look: { skin: '#e5b092', hair: '#4a3520', hairStyle: 0, shirt: '#7a4a3a', stubble: true, nose: '#d9534f', glasses: true },
+    hello: ['Czołem, prezesie! Zenek „Bąbel” z tej strony, hydraulik na emeryturze.', 'Dzień dobry! Tylko na sekundkę, bo mi kumpel miejsce na ławce trzyma.'],
+    claim: ['Ostatnia pamiątka z kiosku przy dworcu. Bierze pan za parę złotych?', 'Znalezione przy naprawie rury. Czyste jak łza!'],
+    beg: ['Prezesie, mój kot Mruczek nie jadł od wczoraj... znaczy ja nie piłem. Poratuj pan {p}, złoty człowieku.', 'Zostało mi w kieszeni 70 groszy i guzik. Brakuje dokładnie {p} na mały „kompocik”. Da pan?']
   },
   mietek: {
-    name: 'Pan Mietek', pers: 'zwykly', items: ['wiertarka', 'zegarek', 'aparat', 'grzejnik'], pawn: 0.85, rel: 0.92, pat: 4, desp: [0.6, 0.8],
+    name: 'Pan Mietek', pers: 'zwykly', items: ['wiertarka', 'zegarek', 'aparat', 'grzejnik', 'klucze'], pawn: 0.85, rel: 0.92, pat: 4, desp: [0.6, 0.8],
     look: { skin: '#efc3a0', hair: '#cfcfcf', hairStyle: 1, shirt: '#6f8a4f', plaid: true, glasses: true },
     hello: ['Dzień dobry, sąsiedzie. Znowu do pana, jak co miesiąc.', 'Szanowanie. Emerytura się spóźnia, to przyszedłem.'],
     claim: ['Sprzęt zadbany, sam pan wie, że ja o swoje dbam.', 'Mało używane, tylko na działce.']
   },
   seba: {
-    name: 'Seba', pers: 'kombinator', items: ['telefon', 'laptop', 'pad', 'lancuszek', 'telefon'], pawn: 0.3, rel: 0.5, pat: 3, desp: [0.45, 0.7], fake: 0.5, liar: 0.5,
+    name: 'Seba', pers: 'kombinator', items: ['telefon', 'laptop', 'pad', 'lancuszek', 'telefon', 'zegarekSportowy'], pawn: 0.3, rel: 0.5, pat: 3, desp: [0.45, 0.7], fake: 0.5, liar: 0.5,
     look: { skin: '#e8b892', hair: '#2b1d12', hairStyle: 0, shirt: '#1d3fa8', stripes: true, cap: '#f0f0f0' },
     hello: ['Siema szefie, mam towar, nie pytaj skąd.', 'Elo. Szybki deal, bo mam ziomka w aucie.'],
     claim: ['Nówka sztuka, nie śmigany, gwarancja ruska, do bramy.', 'Oryginał, mordo, prosto z salonu.', 'Ani jednej rysy, na matkę.']
   },
   grazyna: {
-    name: 'Pani Grażyna', pers: 'zwykly', items: ['pierscionek', 'lancuszek', 'aparat', 'zegarek'], pawn: 0.7, rel: 0.75, pat: 6, desp: [0.65, 0.85],
+    name: 'Pani Grażyna', pers: 'zwykly', items: ['pierscionek', 'lancuszek', 'aparat', 'zegarek', 'zegarekElegancki'], pawn: 0.7, rel: 0.75, pat: 6, desp: [0.65, 0.85],
     look: { skin: '#f1c6a6', hair: '#a3322a', hairStyle: 3, shirt: '#c25a9a', lips: '#c0304a' },
     hello: ['Dzień dobry. Tylko proszę mnie nie oszukiwać, ja się znam!', 'Witam. Mąż nie wie, że tu jestem, więc szybciutko.'],
     claim: ['Pamiątka rodzinna, wartość nie do opisania. Ale opiszę: dużo.', 'Stan idealny, nosiłam tylko na komunię siostrzeńca.']
@@ -565,9 +721,21 @@ const REGULARS = {
     hello: ['Dzień dobry, panie kochany... znowu ja.', 'Szefie, pan wie, że ja bym nie przyszedł, gdyby nie musiał...']
   },
   kleo: {
-    name: 'Pani Kleo', pers: 'flirt', items: ['pierscionek', 'lancuszek', 'telefon', 'zegarek', 'lancuszek'], pawn: 0.4, rel: 0.5, pat: 6, desp: [0.55, 0.8], fake: 0.5, liar: 0.5,
+    name: 'Pani Kleo', pers: 'flirt', items: ['pierscionek', 'lancuszek', 'telefon', 'zegarek', 'zegarekElegancki', 'lancuszek'], pawn: 0.4, rel: 0.5, pat: 6, desp: [0.55, 0.8], fake: 0.5, liar: 0.5,
     look: { skin: '#f3cdb0', hair: '#f0d27a', hairStyle: 2, shirt: '#d0204a', lips: '#d0103a' },
     hello: ['No hej, przystojniaku zza lady... tęskniłeś?', 'Cześć, misiu. Wyglądasz dziś wyjątkowo... hojnie.']
+  },
+  marek: {
+    name: 'Pan Marek (taksówkarz)', pers: 'zwykly', items: ['zegarekSportowy', 'zegarekZwykly', 'telefon', 'glosnik', 'klucze', 'wiertarka'], pawn: 0.45, rel: 0.7, pat: 4, desp: [0.5, 0.75],
+    look: { skin: '#e6b895', hair: '#3a3028', hairStyle: 0, shirt: '#2f3a4a', stubble: true, cap: '#1e242c' },
+    hello: ['Dzień dobry! Z nocnej zmiany wracam, ale korki takie, że głowa mała.', 'Cześć! Paliwo znowu podrożało, wpadłem zrobić mały interes.'],
+    claim: ['Klient zostawił na tylnym siedzeniu tydzień temu. Nikt nie szukał.', 'Woziłem w bagażniku na wszelki wypadek, ale tylko miejsce zajmuje.']
+  },
+  halina: {
+    name: 'Pani Halina (kolekcjonerka)', pers: 'zwykly', items: ['moneta', 'zegarekElegancki', 'aparat', 'krasnal', 'srebrneKolczyki'], pawn: 0.3, rel: 0.8, pat: 5, desp: [0.55, 0.8],
+    look: { skin: '#f2ccb0', hair: '#b8b0a8', hairStyle: 3, shirt: '#5a3a6a', glasses: true, lips: '#9a3a5a' },
+    hello: ['Dzień dobry! Właśnie wracam z pchlego targu i mam coś ciekawego.', 'Witam serdecznie! Wie pan, w mojej kolekcji zrobiło się trochę ciasno...'],
+    claim: ['Kupiłam to kiedyś od starego zegarmistrza z Rynku. Prawdziwa perełka!', 'Leżało u mnie w gablocie pięć lat. Pora przekazać w dobre ręce.']
   }
 };
 function ln(c, key) {
@@ -675,7 +843,7 @@ const sizeOf = it => ITEMS[it.type].size || 1;
 const usedSpace = () => S.inventory.filter(i => !i.slot).reduce((a, i) => a + sizeOf(i.item), 0);
 const fits = it => usedSpace() + sizeOf(it) <= capacity();
 const usedPawnSpace = () => S.pawns.filter(p => p.status === 'aktywny').reduce((a, p) => a + sizeOf(p.item), 0);
-const fitsPawn = it => usedPawnSpace() + sizeOf(it) <= pawnCap();
+const fitsPawn = () => true;
 const PLACES = ['salon RTV na Rynku', 'mieszkanie przy ul. Lipowej', 'jubiler „Złota Rybka”', 'auto pod Biedronką', 'działka na ROD „Słonecznik”', 'szkoła muzyczna', 'sklep wędkarski „Szczupak”'];
 const HINTS = { cap: 'w czapce z daszkiem', stripes: 'w dresie z paskami', stubble: 'nieogolony', glasses: 'w okularach' };
 const NERVOUS = ['Tylko szybko, bo mi się spieszy.', 'Paragonu nie mam, ale to moje, serio.', 'Pan nie pyta skąd, dobra?', 'Kolega mi dał... znaczy, sprzedał.'];
@@ -870,10 +1038,10 @@ function drawComputer() {
   R(ctx, 8, 92, 76, 58, '#cfc6a8'); R(ctx, 12, 96, 68, 46, '#222222'); R(ctx, 14, 98, 64, 42, '#0c2a14');
   const act = S.pawns.filter(p => p.status === 'aktywny').length;
   const due = S.pawns.filter(p => p.status === 'aktywny' && p.due === S.day).length;
-  crispText('REJESTR', 17, 104, 17, '#5dff7a', 'left', 'bold');
-  crispText('ZASTAWY: ' + act, 17, 114, 16, '#5dff7a', 'left', 'normal');
-  crispText('TERMIN: ' + due, 17, 123.5, 16, due > 0 ? '#ffe066' : '#5dff7a', 'left', 'normal');
-  crispText('ZŁOTO ' + S.goldPrice + ' zł/g', 17, 133, 15, '#5dff7a', 'left', 'normal');
+  crispText(tr('REJESTR', 'LEDGER'), 17, 104, 17, '#5dff7a', 'left', 'bold');
+  crispText(tr('ZASTAWY: ', 'PAWNS: ') + act, 17, 114, 16, '#5dff7a', 'left', 'normal');
+  crispText(tr('TERMIN: ', 'DUE: ') + due, 17, 123.5, 16, due > 0 ? '#ffe066' : '#5dff7a', 'left', 'normal');
+  crispText(tr('ZŁOTO ', 'GOLD ') + S.goldPrice + ' zł/g', 17, 133, 15, '#5dff7a', 'left', 'normal');
   if (Math.floor(T * 2) % 2) R(ctx, 71, 130.5, 3.5, 6, '#5dff7a');
   R(ctx, 36, 150, 20, 5, '#b9b093'); R(ctx, 10, 158, 80, 14, '#c4bb9d');
   for (let y = 160; y < 170; y += 3) for (let x = 13; x < 87; x += 4) R(ctx, x, y, 3, 2, '#a89f82');
@@ -883,7 +1051,7 @@ function drawShelvesIcon() {
   R(ctx, 244, 58, 70, 100, '#3a2a1e'); R(ctx, 244, 58, 70, 2, '#5a412c');
   for (const y of [82, 107, 132, 156]) R(ctx, 244, y, 70, 3, '#5a412c');
   R(ctx, 256, 46, 46, 11, '#1a1410');
-  crispText('PÓŁKI', 279, 52, 21, '#ffcc66', 'center', 'bold');
+  crispText(tr('PÓŁKI', 'SHELVES'), 279, 52, 21, '#ffcc66', 'center', 'bold');
   const shelved = S.inventory.filter(i => i.slot);
   shelved.slice(0, 12).forEach((inv, i) => {
     const row = Math.floor(i / 4), col = i % 4;
@@ -901,8 +1069,9 @@ function drawScene() {
   drawShop(); drawWindow(); drawCounter(); drawComputer(); drawShelvesIcon();
   const c = S.cur;
   if (c && c.item && c.kind !== 'redeem' && c.state === 'talk') {
-    ctx.drawImage(itemCanvas(c.item, 'front'), 150, 128, 32, 32);
-    if (c.item.boxed) { const b = boxCanvas(c.item); ctx.drawImage(b, 184, 136, 22, 22); }
+    ctx.drawImage(itemCanvas(c.item, 'front'), c.extraItem ? 132 : 150, 128, 32, 32);
+    if (c.extraItem) ctx.drawImage(itemCanvas(c.extraItem, 'front'), 168, 128, 32, 32);
+    if (c.item.boxed) { const b = boxCanvas(c.item); ctx.drawImage(b, c.extraItem ? 202 : 184, 136, 22, 22); }
   }
   if (hover) { const r = REG[hover]; ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 1; ctx.strokeRect(r[0] + 0.5, r[1] + 0.5, r[2] - 1, r[3] - 1); }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -933,35 +1102,47 @@ cv.addEventListener('click', e => {
   if (r === 'komputer') openComputer('rejestr');
   else if (r === 'polki') openShelves();
   else if (r === 'okno' && S.cur && S.cur.state === 'waiting') openWindow();
-  else if (r === 'blat' && S.cur && S.cur.state === 'talk' && S.cur.kind !== 'redeem') openInspect(S.cur.item, dealActions);
+  else if (r === 'blat' && S.cur && S.cur.state === 'talk' && S.cur.kind !== 'redeem') {
+    const pickExtra = S.cur.extraItem && x >= 166;
+    openInspect(pickExtra ? S.cur.extraItem : S.cur.item, dealActions);
+  }
 });
 
 /* =====================================================================
    DIALOGI I PRZEBIEG ROZMOWY
    ===================================================================== */
 function say(name, text, talk = true) {
-  $('speaker').textContent = name; $('text').textContent = text;
+  $('speaker').textContent = name;
+  $('text').dataset.pl = text;
+  $('text').textContent = trStr(text);
   if (talk) { S.talkUntil = performance.now() + Math.min(2600, text.length * 40); blip(Math.min(8, Math.ceil(text.length / 15)), S.cur && S.cur.look && S.cur.look.lips ? 520 : 300); }
 }
 function clearActions() { $('actions').innerHTML = ''; }
-function addBtn(parent, label, fn, cls) { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.onclick = fn; parent.appendChild(b); return b; }
-function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => { el.style.display = 'none'; }, 2600); }
+function addBtn(parent, label, fn, cls) { const b = document.createElement('button'); b.dataset.pl = label; b.textContent = trStr(label); if (cls) b.className = cls; b.onclick = fn; parent.appendChild(b); return b; }
+function toast(t) { const el = $('toast'); el.textContent = trStr(t); el.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => { el.style.display = 'none'; }, 2600); }
 
 function newCustomer() {
-  if (S.inventory.length && Math.random() < 0.42) return newBuyer();
+  const buyChance = S.inventory.length >= 6 ? 0.42 : S.inventory.length >= 3 ? 0.28 : S.inventory.length >= 1 ? 0.15 : 0.05;
+  if (Math.random() < buyChance) return newBuyer();
   let regKey = null;
   if (Math.random() < 0.5) { const keys = Object.keys(REGULARS).filter(k => !S.todayRegs.includes(k)); if (keys.length) regKey = pick(keys); }
   let c;
   if (regKey) {
     S.todayRegs.push(regKey);
     const D = REGULARS[regKey]; S.regulars[regKey].visits++;
+    if (D.beg && Math.random() < 0.45) {
+      return { name: D.name, look: D.look, pers: D.pers, reg: regKey, kind: 'beg', begAmount: pick([5, 10]), state: 'waiting', def: D };
+    }
     c = { name: D.name, look: D.look, pers: D.pers, reg: regKey, rel: D.rel, patience: D.pat, desp: rnd(D.desp[0], D.desp[1]), type: pick(D.items), kind: Math.random() < D.pawn ? 'pawn' : 'sell', fakeChance: D.fake !== undefined ? D.fake : 0.3, liar: D.liar !== undefined ? D.liar : 0.2, def: D };
   } else {
     const female = Math.random() < 0.45;
     let pers = pick(['zwykly', 'zwykly', 'zwykly', 'litosc', 'litosc']);
     if (female && Math.random() < 0.3) pers = 'flirt';
-    c = { name: female ? pick(F_NAMES) : pick(M_NAMES), look: randomLook(female, pers), pers, reg: null, rel: 0.55, patience: ri(3, 5), desp: rnd(0.45, 0.8), type: pick(Object.keys(ITEMS)), kind: Math.random() < 0.35 ? 'pawn' : 'sell', fakeChance: pers === 'flirt' ? 0.5 : 0.3, liar: pers === 'flirt' ? 0.4 : 0.2, def: null };
+    const itemPool = pers === 'litosc' && Math.random() < 0.35 ? ['karty', 'zapalniczka', 'otwieracz', 'zegarekZwykly'] : Object.keys(ITEMS);
+    c = { name: female ? pick(F_NAMES) : pick(M_NAMES), look: randomLook(female, pers), pers, reg: null, rel: 0.55, patience: ri(3, 5), desp: rnd(0.45, 0.8), type: pick(itemPool), kind: Math.random() < 0.35 ? 'pawn' : 'sell', fakeChance: pers === 'flirt' ? 0.5 : 0.3, liar: pers === 'flirt' ? 0.4 : 0.2, def: null };
   }
+  // W niedzielę nie przyjmujemy nowych zastawów (to dzień wykupu i ostateczny termin)
+  if (S.day % 7 === 6 && c.kind === 'pawn') c.kind = 'sell';
   // Balans: jeśli masz dużo zastawów i puste półki, częściej przychodzą ludzie sprzedać towar
   const activePawnsCount = S.pawns.filter(p => p.status === 'aktywny').length;
   if (c.kind === 'pawn' && activePawnsCount >= S.inventory.length + 3 && Math.random() < 0.7) {
@@ -984,7 +1165,24 @@ function newCustomer() {
   }
   const it = makeItem(c.type, { fakeChance: c.stolen ? 0 : c.fakeChance });
   if (c.stolen) { it.stolen = true; it.boxed = false; it.cert = false; if (c.stolen.model) { it.model = c.stolen.model; it.base = c.stolen.base; } }
-  c.item = it; c.state = 'waiting'; c.lastOffer = 0;
+  c.item = it; c.extraItem = null; c.state = 'waiting'; c.lastOffer = 0;
+  const ITEM_PAIRS = {
+    wiertarka: ['wiertla', 'klucze', 'mlotek'],
+    szlifierka: ['klucze', 'mlotek'],
+    konsola: ['pad'],
+    telefon: ['sluchawki'],
+    laptop: ['sluchawki'],
+    lancuszek: ['pierscionek', 'bransoletka'],
+    pierscionek: ['lancuszek', 'bransoletka'],
+    srebrnyLancuszek: ['srebrnyWisiorek', 'srebrneKolczyki'],
+    srebrnyWisiorek: ['srebrneKolczyki', 'srebrnyLancuszek'],
+    karty: ['zapalniczka', 'otwieracz'],
+    zapalniczka: ['karty', 'otwieracz'],
+    otwieracz: ['zapalniczka', 'karty']
+  };
+  if (!c.stolen && ITEM_PAIRS[c.type] && Math.random() < (c.pers === 'menel' ? 0.35 : 0.25)) {
+    c.extraItem = makeItem(pick(ITEM_PAIRS[c.type]), { fakeChance: c.fakeChance });
+  }
   const pf = c.kind === 'pawn' ? 0.75 : 1;
   if (isMetal(it)) {
     const claimV = it.claimW * metalRate(it);
@@ -997,6 +1195,12 @@ function newCustomer() {
     }
     c.claimBase = claimBase;
     c.ask = claimBase * rnd(0.6, 0.9) * pf; c.min = it.base * 0.6 * c.desp * pf;
+  }
+  if (c.extraItem) {
+    const ex = c.extraItem;
+    const exBase = isMetal(ex) ? ex.claimW * metalRate(ex) : ex.base;
+    c.ask += exBase * rnd(0.6, 0.85) * pf;
+    c.min += (isMetal(ex) ? ex.claimW * metalRate(ex) : ex.base * 0.6) * c.desp * pf;
   }
   if (c.pers === 'flirt') c.ask *= 1.3;
   if (c.stolen) { c.ask *= 0.7; c.min *= 0.5; }
@@ -1023,6 +1227,7 @@ function introText(c) {
   if (it.gold) s += `To prawdziwe złoto, próba 585, waży ${it.claimW} g. `;
   else if (it.silver) s += `To srebro, próba 925, waży ${it.claimW} g. `;
   else if (c.claimModel) s += `To ${c.claimModel}${it.boxed ? ', nawet karton jest' : ''}. `;
+  if (c.extraItem) s += `Dorzucam do kompletu: ${c.extraItem.name.toLowerCase()}. `;
   if (c.trustAsk) s += fmt('Szefie, przecież mnie pan zna, zawsze odbieram. Pożycz pan {p}. Wiem, że to więcej, niż jest warte, ale oddam co do grosza!', { p: zl(c.ask) });
   else s += fmt(c.kind === 'pawn' ? 'Chcę to zastawić na tydzień. Myślałem o {p}.' : 'Chcę to sprzedać. Myślałem o {p}.', { p: zl(c.ask) });
   return s;
@@ -1065,6 +1270,24 @@ function openWindow() {
       $('info').textContent = `WYKUP · ${itemLabel(pw.item)} · pożyczono ${zl(pw.loan)} · do oddania ${zl(pw.repay)}`;
       clearActions(); addBtn($('actions'), `📦 Znajdź i wydaj przedmiot (+${zl(pw.repay)})`, () => openShelves(), 'main');
     } else if (c.kind === 'boss') bossTalk();
+    else if (c.kind === 'beg') {
+      say(c.name, fmt(pick(c.def.beg), { p: zl(c.begAmount) }));
+      $('info').textContent = `PROŚBA O DROBNE · ${c.name} prosi o ${zl(c.begAmount)}`;
+      clearActions();
+      addBtn($('actions'), `💸 Daj ${zl(c.begAmount)}`, () => {
+        if (S.cash < c.begAmount) { toast('Nie masz tyle w kasie!'); return; }
+        S.cash -= c.begAmount; spend(2);
+        if (c.reg) S.regulars[c.reg].trust++;
+        clearActions(); $('info').textContent = '';
+        say(c.name, pick(['Bóg zapłać, szefie! Najlepszy lombard na dzielni!', 'Dzięki kierowniku, kiedyś się odwdzięczę!']));
+        updateHUD(); leave();
+      }, 'main');
+      addBtn($('actions'), '✋ Nie mam drobnych', () => {
+        clearActions(); $('info').textContent = ''; spend(2);
+        say(c.name, pick(['Ech, trudno... pójdę pod Żabkę.', 'No dobra, szefie. Może innym razem.']));
+        leave();
+      }, 'bad');
+    }
     else if (c.kind === 'buy') { let wl = null; if (S.weatherCd > 0) S.weatherCd--; else if (Math.random() < 0.15) { wl = weatherLine(); if (wl) S.weatherCd = 3; } say(c.name, (wl ? wl + ' ' : '') + `Dzień dobry. Szukam: ${ITEMS[c.want].name.toLowerCase()}. Macie coś takiego? Albo coś podobnego?`); buyActions(); }
     else { say(c.name, introText(c)); dealActions(); }
   }, 650);
@@ -1081,8 +1304,9 @@ function newFindings(c) {
 function dealActions() {
   const c = S.cur; if (!c || c.state !== 'talk') return;
   const a = $('actions'); a.innerHTML = '';
-  $('info').textContent = `${c.kind === 'pawn' ? `ZASTAW do niedzieli (${pawnDays()} dni × 3% = ${pawnDays() * 3}%)` : 'SKUP'} · ${c.item.name} · klient chce: ${zl(c.ask)} · nastrój: ${mood(c.patience)}${buffed() ? ' · ☕ pobudzony' : ''}${tired() ? ' · 😴 zmęczony' : ''}`;
-  addBtn(a, '🔍 Obejrzyj przedmiot', () => openInspect(c.item, dealActions));
+  $('info').textContent = `${c.kind === 'pawn' ? `ZASTAW do niedzieli (${pawnDays()} dni × 3% = ${pawnDays() * 3}%)` : 'SKUP'} · ${c.item.name}${c.extraItem ? ' + ' + c.extraItem.name : ''} · klient chce: ${zl(c.ask)} · nastrój: ${mood(c.patience)}${buffed() ? ' · ☕ pobudzony' : ''}${tired() ? ' · 😴 zmęczony' : ''}`;
+  addBtn(a, c.extraItem ? `🔍 Obejrzyj: ${c.item.name}` : '🔍 Obejrzyj przedmiot', () => openInspect(c.item, dealActions));
+  if (c.extraItem) addBtn(a, `🔍 Obejrzyj: ${c.extraItem.name}`, () => openInspect(c.extraItem, dealActions));
   const nf = newFindings(c).length;
   if (nf) addBtn(a, `☝ Wytknij ustalenia (${nf})`, pointDefects);
   const wrap = document.createElement('span'); wrap.className = 'offer';
@@ -1100,8 +1324,9 @@ function dealActions() {
 function makeOffer(v) {
   const c = S.cur; v = Math.round(v); if (!(v > 0)) return;
   if (v > S.cash) { toast('W kasie masz tylko ' + zl(S.cash)); return; }
-  if (c.kind === 'pawn' ? !fitsPawn(c.item) : !fits(c.item)) {
-    toast(c.kind === 'pawn' ? 'Brak miejsca w przechowalni zastawów! Rozbuduj regał w Remoncie.' : 'Brak miejsca na zapleczu! Wystaw coś na półkę albo rozbuduj magazyn.');
+  const need = sizeOf(c.item) + (c.extraItem ? sizeOf(c.extraItem) : 0);
+  if (c.kind !== 'pawn' && usedSpace() + need > capacity()) {
+    toast('Brak miejsca na zapleczu! Wystaw coś na półkę albo rozbuduj magazyn.');
     return;
   }
   clearActions(); spend(3);
@@ -1199,11 +1424,27 @@ function accept(v) {
     const due = pawnDue(), days = pawnDays(), repay = Math.round(v * (1 + RATE * days));
     const trust = c.reg ? S.regulars[c.reg].trust : 0;
     const will = Math.random() < c.rel + 0.03 * trust;
-    S.pawns.push({ id: UID++, item: c.item, client: c.name, reg: c.reg, look: c.look, loan: v, repay, day: S.day, due, status: 'aktywny', redeemDay: will ? ri(S.day + 1, due) : null });
+    const pickRedeemDay = () => (due <= S.day + 1 ? due : Math.random() < 0.55 ? ri(S.day + 1, due - 1) : due);
+    const rDay = will ? pickRedeemDay() : null;
+    if (c.extraItem) {
+      const v1 = Math.round(v / 2), v2 = v - v1;
+      const r1 = Math.round(v1 * (1 + RATE * days)), r2 = repay - r1;
+      S.pawns.push({ id: UID++, item: c.item, client: c.name, reg: c.reg, look: c.look, loan: v1, repay: r1, day: S.day, due, status: 'aktywny', redeemDay: rDay });
+      S.pawns.push({ id: UID++, item: c.extraItem, client: c.name, reg: c.reg, look: c.look, loan: v2, repay: r2, day: S.day, due, status: 'aktywny', redeemDay: rDay });
+    } else {
+      S.pawns.push({ id: UID++, item: c.item, client: c.name, reg: c.reg, look: c.look, loan: v, repay, day: S.day, due, status: 'aktywny', redeemDay: rDay });
+    }
     setTimeout(() => toast(`Zapisano w rejestrze. Wykup do: ${DAYS[due % 7]}, kwota: ${zl(repay)}`), 600);
   } else {
-    S.inventory.push({ item: c.item, cost: v, price: Math.round(v * 1.5), slot: null });
-    setTimeout(() => toast(`${c.item.name} trafia do magazynu. Wystaw na półkę!`), 600);
+    if (c.extraItem) {
+      const v1 = Math.round(v / 2), v2 = v - v1;
+      S.inventory.push({ item: c.item, cost: v1, price: Math.round(v1 * 1.5), slot: null });
+      S.inventory.push({ item: c.extraItem, cost: v2, price: Math.round(v2 * 1.5), slot: null });
+      setTimeout(() => toast(`${c.item.name} i ${c.extraItem.name} trafiają do magazynu!`), 600);
+    } else {
+      S.inventory.push({ item: c.item, cost: v, price: Math.round(v * 1.5), slot: null });
+      setTimeout(() => toast(`${c.item.name} trafia do magazynu. Wystaw na półkę!`), 600);
+    }
   }
   updateHUD(); leave();
 }
@@ -1226,7 +1467,7 @@ function leave() {
 /* ---------- Klienci, którzy chcą KUPIĆ ---------- */
 function newBuyer() {
   const female = Math.random() < 0.45;
-  const want = Math.random() < 0.6 ? pick(S.inventory).item.type : pick(Object.keys(ITEMS));
+  const want = S.inventory.length && Math.random() < 0.6 ? pick(S.inventory).item.type : pick(Object.keys(ITEMS));
   return { kind: 'buy', name: female ? pick(F_NAMES) : pick(M_NAMES), look: randomLook(female, 'zwykly'), pers: 'zwykly', reg: null, def: null, want, patience: ri(3, 5), state: 'waiting', lastOffer: 0, sel: null };
 }
 function relevance(type, want) { return type === want ? 1 : ITEMS[type].cat === ITEMS[want].cat ? 0.75 : 0; }
@@ -1247,7 +1488,7 @@ function proposeItem(inv) {
   }
   c.sel = inv; c.lastOffer = 0;
   const dm = (SEASONS[S.season].demand[inv.item.type] || 1) * rumorMult(inv.item.type);
-  c.maxPay = Math.max(3, Math.round(val(inv.item) * rnd(1.05, 1.5) * rel * dm));
+  c.maxPay = Math.min(inv.price, Math.max(3, Math.round(val(inv.item) * rnd(1.05, 1.5) * rel * dm)));
   const rawBid = Math.max(2, Math.round(c.maxPay * rnd(0.6, 0.8)));
   if (rawBid >= inv.price) {
     c.bid = inv.price;
@@ -1264,7 +1505,7 @@ function sellActions() {
   $('info').textContent = `SPRZEDAŻ · ${itemLabel(inv.item)} · metka ${zl(inv.price)} · ${floor} · klient daje: ${zl(c.bid)} · nastrój: ${mood(c.patience)}`;
   const wrap = document.createElement('span'); wrap.className = 'offer';
   wrap.appendChild(document.createTextNode('Twoja cena (zł):'));
-  const inp = document.createElement('input'); inp.type = 'number'; inp.min = 1; inp.value = c.lastOffer || inv.price;
+  const inp = document.createElement('input'); inp.type = 'number'; inp.min = 1; inp.max = inv.price; inp.value = c.lastOffer || inv.price;
   wrap.appendChild(inp); a.appendChild(wrap);
   const go = () => sellOffer(+inp.value);
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
@@ -1275,6 +1516,7 @@ function sellActions() {
 }
 function sellOffer(p) {
   const c = S.cur; p = Math.round(p); if (!(p > 0)) return;
+  if (p > c.sel.price) { toast(`Nie możesz żądać więcej niż cena na metce (${zl(c.sel.price)})!`); return; }
   clearActions(); spend(3);
   say('Ty', `Za ${zl(p)} jest pana.`, false);
   setTimeout(() => {
@@ -1320,7 +1562,18 @@ function bossVisit() {
 }
 function bossTalk() {
   const week = Math.floor(S.day / 7) + 1, b = S.boss;
-  let s = week === 1
+  let s;
+  if (LANG === 'en') {
+    s = week === 1
+      ? `Well, we're open! New pawn shop, old building, gotta start somewhere. Here's ${zl(2500)} to get going. Rent every Sunday: ${zl(RENT)}. Don't go bankrupt on me. `
+      : `New week! Cash on hand: ${zl(S.cash)}. ${S.cash > 3000 ? 'Not bad at all.' : 'Could be better, kid.'} `;
+    s += `I brought some stock: ${b.items.map(it => itemLabel(it)).join(', ')}. Sell it all by Sunday, each item for at least the listed price. Succeed: ${zl(b.reward)} bonus. Fail: ${zl(b.penalty)} penalty.`;
+    say('Boss (Mr. Richard)', s);
+    $('info').textContent = 'BOSS TASK: ' + S.inventory.filter(i => i.boss).map(i => `${EN_ITEMS[i.item.type] || i.item.name} min. ${zl(i.boss.min)}`).join(' · ');
+    clearActions(); addBtn($('actions'), '👍 Got it, boss', () => { clearActions(); spend(15); say('Boss (Mr. Richard)', 'Alright, get to work. The stock is in the back.'); leave(); }, 'main');
+    return;
+  }
+  s = week === 1
     ? `No, to otwieramy! Lombard nowy, budynek stary, ale od czegoś trzeba zacząć. Masz ode mnie ${zl(2500)} na start. Co niedzielę czynsz: ${zl(RENT)}. Nie zbankrutuj mi tu. `
     : `Nowy tydzień! W kasie masz ${zl(S.cash)}. ${S.cash > 3000 ? 'Nieźle, nieźle.' : 'Mogło być lepiej, młody.'} `;
   s += `Przywiozłem towar: ${b.items.map(it => itemLabel(it)).join(', ')}. Do niedzieli masz to sprzedać, każdą rzecz co najmniej za cenę z kartki. Uda się: premia ${zl(b.reward)}. Nie uda się: potrącę ${zl(b.penalty)}.`;
@@ -1566,20 +1819,20 @@ function slotEl(id) {
 }
 function renderShelves() {
   const B = $('shelfBody'); B.innerHTML = '';
-  const w = el('div'); w.className = 'witryna'; w.appendChild(el('h3', 'Witryna (sprzedaje 1,5× lepiej)'));
+  const w = el('div'); w.className = 'witryna'; w.appendChild(el('h3', tr('Witryna (sprzedaje 1,5× lepiej)', 'Display window (sells 1.5× better)')));
   for (let i = 0; i < 3; i++) w.appendChild(slotEl('w' + i)); B.appendChild(w);
-  const s = el('div'); s.appendChild(el('h3', 'Półki'));
+  const s = el('div'); s.appendChild(el('h3', tr('Półki', 'Shelves')));
   for (let i = 0; i < 10; i++) s.appendChild(slotEl('s' + i)); B.appendChild(s);
-  const m = el('div'); m.appendChild(el('h3', `Zaplecze (niewystawione, kupione) · miejsce: ${usedSpace()}/${capacity()}`));
+  const m = el('div'); m.appendChild(el('h3', `${tr('Zaplecze (niewystawione, kupione)', 'Backroom (unlisted, owned)')} · ${tr('miejsce', 'space')}: ${usedSpace()}/${capacity()}`));
   const un = S.inventory.filter(i => !i.slot);
-  if (!un.length) m.appendChild(el('p', 'Pusto.'));
-  for (const inv of un) { const d = el('div'); d.className = 'slot' + (S.sel === inv ? ' sel' : ''); if (inv.boss) d.style.borderColor = '#e6a83a'; d.appendChild(thumb(inv.item)); d.appendChild(el('div', (inv.boss ? '👔 ' : '') + inv.item.name)); d.onclick = () => { S.sel = inv; renderShelves(); }; m.appendChild(d); }
+  if (!un.length) m.appendChild(el('p', tr('Pusto.', 'Empty.')));
+  for (const inv of un) { const d = el('div'); d.className = 'slot' + (S.sel === inv ? ' sel' : ''); if (inv.boss) d.style.borderColor = '#e6a83a'; d.appendChild(thumb(inv.item)); d.appendChild(el('div', (inv.boss ? '👔 ' : '') + (LANG === 'en' ? (EN_ITEMS[inv.item.type] || inv.item.name) : inv.item.name))); d.onclick = () => { S.sel = inv; renderShelves(); }; m.appendChild(d); }
   B.appendChild(m);
   const pBox = el('div');
   const activePawns = S.pawns.filter(p => p.status === 'aktywny');
   const redeeming = S.cur && S.cur.kind === 'redeem' && S.cur.state === 'talk' ? S.cur.pawn : null;
-  pBox.appendChild(el('h3', `Rzeczy zastawione (przechowalnia: ${usedPawnSpace()}/${pawnCap()})${redeeming ? ' — kliknij przedmiot, który odbiera ' + redeeming.client : ''}`));
-  if (!activePawns.length) pBox.appendChild(el('p', 'Brak aktywnych zastawów.'));
+  pBox.appendChild(el('h3', `${tr('Rzeczy zastawione (zajęte miejsce: ', 'Pawned items (space used: ')}${usedPawnSpace()}${tr(', bez limitu)', ', unlimited)')}${redeeming ? tr(' — kliknij przedmiot, który odbiera ', ' — click item redeemed by ') + redeeming.client : ''}`));
+  if (!activePawns.length) pBox.appendChild(el('p', tr('Brak aktywnych zastawów.', 'No active pawns.')));
   for (const pw of activePawns) {
     const d = el('div'); d.className = 'slot';
     if (redeeming) d.style.borderColor = '#5dff7a';
@@ -1739,7 +1992,7 @@ function settleWeek(rep) {
   S.weekStartCash = S.cash;
   S.seasonLeft--;
   if (S.seasonLeft <= 0) {
-    S.season = SEASON_ORDER[(SEASON_ORDER.indexOf(S.season) + 1) % 4]; S.seasonLeft = ri(2, 3);
+    S.season = SEASON_ORDER[(SEASON_ORDER.indexOf(S.season) + 1) % 4]; S.seasonLeft = 2;
     extra += `<p>🍂 Zmienia się pora roku: <b>${SEASONS[S.season].name}</b>. Zmienia się też popyt na towar!</p>`;
   }
   return extra;
@@ -1805,15 +2058,17 @@ function hideMsg() { $('msg').classList.add('hidden'); }
 
 function updateHUD() {
   const en = Math.round(S.energy);
-  $('hudText').innerHTML = `<b>${dayLabel(S.day)}</b> · 🕒 <b>${hhmm(Math.min(S.time, 1439))}</b>${S.time >= CLOSE ? ' (zamknięte)' : ''} · ${WEATHER_ICON[S.weather] || ''} ${S.weather} · ${SEASONS[S.season].name} · Kasa: <b>${zl(S.cash)}</b> · 📦 ${usedSpace()}/${capacity()} · 🔒 ${usedPawnSpace()}/${pawnCap()} · ⚡ ${en}%${buffed() ? ' ☕' : ''}${tired() ? ' 😴' : ''}${S.boss ? ` · Szef: ${S.boss.sold}/${S.boss.total}` : ''}`;
-  const cb = $('btnCoffee'); if (cb) { cb.textContent = `☕ Kawa (${S.coffees}/2)`; cb.disabled = S.coffees >= 2 || S.time < S.nextCoffeeAt || S.time >= CLOSE; }
+  const seasonName = LANG === 'en' ? EN_SEASONS[S.season] : SEASONS[S.season].name;
+  const weatherName = LANG === 'en' ? (EN_WEATHER[S.weather] || S.weather) : S.weather;
+  $('hudText').innerHTML = `<b>${dayLabel(S.day)}</b> · 🕒 <b>${hhmm(Math.min(S.time, 1439))}</b>${S.time >= CLOSE ? tr(' (zamknięte)', ' (closed)') : ''} · ${WEATHER_ICON[S.weather] || ''} ${weatherName} · ${seasonName} · ${tr('Kasa', 'Cash')}: <b>${zl(S.cash)}</b> · 📦 ${usedSpace()}/${capacity()} · ⚡ ${en}%${buffed() ? ' ☕' : ''}${tired() ? ' 😴' : ''}${S.boss ? ` · ${tr('Szef', 'Boss')}: ${S.boss.sold}/${S.boss.total}` : ''}`;
+  const cb = $('btnCoffee'); if (cb) { cb.textContent = `☕ ${tr('Kawa', 'Coffee')} (${S.coffees}/2)`; cb.disabled = S.coffees >= 2 || S.time < S.nextCoffeeAt || S.time >= CLOSE; }
 }
 let musicOn = false, musicTimer = null, musicStep = 0;
 const CHORDS = [
-  [261.63, 329.63, 392.00, 493.88], // Cmaj7
-  [220.00, 261.63, 329.63, 392.00], // Am7
-  [293.66, 349.23, 440.00, 523.25], // Dm7
-  [196.00, 246.94, 293.66, 349.23]  // G7
+  [174.61, 220.00, 261.63, 329.63, 392.00], // Fmaj9
+  [164.81, 196.00, 246.94, 293.66, 392.00], // Em7
+  [146.83, 174.61, 220.00, 261.63, 329.63], // Dm9
+  [130.81, 164.81, 196.00, 246.94, 293.66]  // Cmaj9
 ];
 function playMusicStep() {
   if (!musicOn) return;
@@ -1821,23 +2076,53 @@ function playMusicStep() {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
     if (AC.state === 'suspended') AC.resume();
     const t = AC.currentTime;
-    const ch = CHORDS[Math.floor(musicStep / 4) % CHORDS.length];
-    const sub = musicStep % 4;
+    const ch = CHORDS[Math.floor(musicStep / 8) % CHORDS.length];
+    const sub = musicStep % 8;
+    // Ciepły akord (elektryczne pianino lo-fi)
     if (sub === 0) {
-      // ciepły bas
-      const bo = AC.createOscillator(), bg = AC.createGain();
-      bo.type = 'triangle'; bo.frequency.value = ch[0] / 2;
-      bg.gain.setValueAtTime(0.08, t); bg.gain.exponentialRampToValueAtTime(0.001, t + 1.8);
-      bo.connect(bg); bg.connect(AC.destination);
-      bo.start(t); bo.stop(t + 1.9);
+      ch.slice(0, 4).forEach((freq, i) => {
+        const o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter();
+        o.type = 'triangle'; o.frequency.value = freq; o.detune.value = (i % 2 ? 3 : -3);
+        f.type = 'lowpass'; f.frequency.value = 950;
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.022, t + 0.06);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 2.4);
+        o.connect(f); f.connect(g); g.connect(AC.destination);
+        o.start(t); o.stop(t + 2.5);
+      });
     }
-    // delikatna melodyjka / akord z radia
-    const note = ch[sub % ch.length];
-    const o = AC.createOscillator(), g = AC.createGain();
-    o.type = 'sine'; o.frequency.value = note * (sub === 3 && Math.random() < 0.4 ? 2 : 1);
-    g.gain.setValueAtTime(0.055, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
-    o.connect(g); g.connect(AC.destination);
-    o.start(t); o.stop(t + 1.0);
+    // Miękki bas
+    if (sub === 0 || sub === 4) {
+      const bo = AC.createOscillator(), bg = AC.createGain();
+      bo.type = 'sine'; bo.frequency.value = ch[0] / (sub === 4 ? 1 : 2);
+      bg.gain.setValueAtTime(0.001, t);
+      bg.gain.linearRampToValueAtTime(0.07, t + 0.02);
+      bg.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
+      bo.connect(bg); bg.connect(AC.destination);
+      bo.start(t); bo.stop(t + 0.95);
+    }
+    // Delikatny hi-hat / szum co drugą ósemkę
+    if (sub % 2 === 1) {
+      const buf = AC.createBuffer(1, AC.sampleRate * 0.04, AC.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+      const ns = AC.createBufferSource(), ng = AC.createGain(), nf = AC.createBiquadFilter();
+      ns.buffer = buf; nf.type = 'highpass'; nf.frequency.value = 4200;
+      ng.gain.setValueAtTime(0.015, t);
+      ns.connect(nf); nf.connect(ng); ng.connect(AC.destination);
+      ns.start(t);
+    }
+    // Subtelna melodia
+    if (sub === 2 || sub === 5 || sub === 7) {
+      const note = ch[1 + (musicStep % (ch.length - 1))] * (Math.random() < 0.35 ? 2 : 1);
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'sine'; o.frequency.value = note;
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.035, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+      o.connect(g); g.connect(AC.destination);
+      o.start(t); o.stop(t + 0.75);
+    }
     musicStep++;
   } catch (e) { /* brak audio */ }
 }
@@ -1847,7 +2132,7 @@ function startMusic() {
   const b = $('btnMusic');
   if (b) { b.textContent = '🔊 Radio'; b.classList.add('main'); }
   try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {}
-  playMusicStep(); clearInterval(musicTimer); musicTimer = setInterval(playMusicStep, 520);
+  playMusicStep(); clearInterval(musicTimer); musicTimer = setInterval(playMusicStep, 310);
 }
 function toggleMusic() {
   if (!musicOn) { startMusic(); toast('📻 Radio włączone (spokojna muzyczka w tle)'); }
@@ -1860,6 +2145,23 @@ function toggleMusic() {
   }
 }
 
+function toggleLang() {
+  LANG = LANG === 'pl' ? 'en' : 'pl';
+  $('btnLang').textContent = LANG === 'en' ? '🌐 EN' : '🌐 PL';
+  $('btnComp').textContent = '🖥 ' + tr('Komputer', 'Computer');
+  $('btnShelf').textContent = '🗄 ' + tr('Półki', 'Shelves');
+  $('inspClose').textContent = tr('Odłóż na blat', 'Put back on counter');
+  $('shelfClose').textContent = tr('Zamknij', 'Close');
+  const tabs = { rejestr: ['Rejestr zastawów', 'Pawn ledger'], szukaj: ['Wyszukiwarka / skaner', 'Search / scanner'], zloto: ['Złoto / Srebro', 'Gold / Silver'], magazyn: ['Magazyn', 'Inventory'], klienci: ['Stali klienci', 'Regulars'], ogloszenia: ['Ogłoszenia', 'Listings'], czarny: ['🕵 Czarny rynek', '🕵 Black market'], policja: ['🚔 Policja', '🚔 Police'], remont: ['Remont', 'Upgrades'] };
+  document.querySelectorAll('#computer [data-tab]').forEach(b => { const t = tabs[b.dataset.tab]; if (t) b.textContent = tr(t[0], t[1]); });
+  updateHUD();
+  if ($('text').dataset.pl) $('text').textContent = trStr($('text').dataset.pl);
+  document.querySelectorAll('#actions button').forEach(b => { if (b.dataset.pl) b.textContent = trStr(b.dataset.pl); });
+  if (!$('computer').classList.contains('hidden')) renderComputer();
+  if (!$('shelves').classList.contains('hidden')) renderShelves();
+  toast(LANG === 'en' ? 'Language switched to English' : 'Język zmieniony na polski');
+}
+$('btnLang').onclick = toggleLang;
 $('btnMusic').onclick = toggleMusic;
 $('btnCoffee').onclick = makeCoffee;
 $('btnComp').onclick = () => openComputer();
