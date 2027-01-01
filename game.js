@@ -1282,6 +1282,7 @@ function openWindow() {
         say(c.name, pick(['Bóg zapłać, szefie! Najlepszy lombard na dzielni!', 'Dzięki kierowniku, kiedyś się odwdzięczę!']));
         updateHUD(); leave();
       }, 'main');
+      addBtn($('actions'), tr('✊✋✌ Marynarzyk (do 3)', '✊✋✌ RPS (first to 3)'), () => startRPS('beg'));
       addBtn($('actions'), '✋ Nie mam drobnych', () => {
         clearActions(); $('info').textContent = ''; spend(2);
         say(c.name, pick(['Ech, trudno... pójdę pod Żabkę.', 'No dobra, szefie. Może innym razem.']));
@@ -1319,6 +1320,7 @@ function dealActions() {
   addBtn(a, c.kind === 'pawn' ? '💰 Pożyczę tyle' : '💰 Dam tyle', go, 'main');
   addBtn(a, `✔ Przyjmij ${zl(c.ask)}`, () => makeOffer(c.ask));
   addBtn(a, '🚨 Cichy alarm', silentAlarm);
+  if (c.pers === 'menel') addBtn(a, tr('✊✋✌ Marynarzyk (do 3)', '✊✋✌ RPS (first to 3)'), () => startRPS('deal'));
   addBtn(a, '✋ Odmów', refuse, 'bad');
 }
 function makeOffer(v) {
@@ -1380,6 +1382,58 @@ function pointDefects() {
     if (c.lastOffer > c.ask) c.lastOffer = 0;
     dealActions();
   }, 1100);
+}
+function startRPS(mode) {
+  const c = S.cur; if (!c) return;
+  const st = { you: 0, them: 0, mode };
+  const moves = [
+    { k: 'k', l: tr('✊ Kamień', '✊ Rock'), beats: 'n' },
+    { k: 'p', l: tr('✋ Papier', '✋ Paper'), beats: 'k' },
+    { k: 'n', l: tr('✌ Nożyczki', '✌ Scissors'), beats: 'p' }
+  ];
+  const render = msg => {
+    $('info').textContent = tr(`MARYNARZYK (do 3) · Ty ${st.you} : ${st.them} ${c.name}`, `RPS (first to 3) · You ${st.you} : ${st.them} ${c.name}`);
+    if (msg) say(c.name, msg, false);
+    const a = $('actions'); a.innerHTML = '';
+    if (st.you >= 3 || st.them >= 3) {
+      if (st.you >= 3) {
+        if (mode === 'beg') {
+          say(c.name, tr('No dobra, wygrałeś! Idę dalej...', 'Alright, you win! Moving on...'));
+          addBtn(a, tr('✔ Koniec', '✔ Done'), () => leave(), 'main');
+        } else {
+          c.ask = Math.max(1, Math.round(c.ask * 0.5));
+          c.min = Math.max(1, Math.round(c.min * 0.5));
+          say(c.name, tr(`Ech, ograłeś mnie! No to biorę ${zl(c.ask)}!`, `Dang, you beat me! Fine, ${zl(c.ask)}!`));
+          addBtn(a, tr('✔ Wróć do targowania', '✔ Back to deal'), () => dealActions(), 'main');
+        }
+      } else {
+        if (mode === 'beg') {
+          const amt = Math.min(S.cash, c.begAmount);
+          S.cash -= amt; if (c.reg) S.regulars[c.reg].trust++; updateHUD();
+          say(c.name, tr(`Haha! Wygrałem! Dawaj ${zl(amt)}!`, `Haha! I win! Hand over ${zl(amt)}!`));
+          addBtn(a, tr('✔ Koniec', '✔ Done'), () => leave(), 'main');
+        } else {
+          say(c.name, tr(`Haha! Wygrałem! Płacisz pełną cenę: ${zl(c.ask)}!`, `Haha! I win! Full price: ${zl(c.ask)}!`));
+          addBtn(a, tr(`✔ Przyjmij ${zl(c.ask)}`, `✔ Accept ${zl(c.ask)}`), () => accept(c.ask), 'main');
+          addBtn(a, tr('✋ Odmów', '✋ Refuse'), refuse, 'bad');
+        }
+      }
+      return;
+    }
+    for (const m of moves) {
+      addBtn(a, m.l, () => {
+        const cpu = pick(moves);
+        let res;
+        if (m.k === cpu.k) res = tr(`Remis! Też pokazałem ${cpu.l}.`, `Draw! I also picked ${cpu.l}.`);
+        else if (m.beats === cpu.k) { st.you++; res = tr(`Wygrywasz rundę! Ja miałem ${cpu.l}.`, `You win the round! I picked ${cpu.l}.`); }
+        else { st.them++; res = tr(`Moja runda! Pokazałem ${cpu.l}.`, `My round! I picked ${cpu.l}.`); }
+        blip(1, m.k === cpu.k ? 440 : m.beats === cpu.k ? 700 : 260);
+        render(res);
+      }, 'main');
+    }
+    addBtn(a, tr('↩ Przerwij', '↩ Cancel'), () => mode === 'beg' ? leave() : dealActions());
+  };
+  render(tr('No to gramy w marynarzyka do trzech! Wybieraj!', 'Let\'s play rock-paper-scissors, first to 3! Choose!'));
 }
 function playSiren() {
   try {
